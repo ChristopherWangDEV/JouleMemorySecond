@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="460" viewBox="0 0 780 460">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="390.0" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#111827">分组柱状对比：各上下文长度下两方案 JMS（带 95% 误差棒）</text>
+<line x1="82" y1="390.0" x2="745" y2="390.0" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="82" y1="308.0" x2="745" y2="308.0" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="82" y1="226.0" x2="745" y2="226.0" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="82" y1="144.0" x2="745" y2="144.0" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="82" y1="62.0" x2="745" y2="62.0" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="82" y1="62" x2="745" y2="62" stroke="#374151" stroke-width="1.5"/>
+<line x1="82" y1="62" x2="82" y2="390" stroke="#374151" stroke-width="1.5"/>
+<text x="75" y="394.0" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#374151">0.000</text>
+<text x="75" y="312.0" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#374151">0.009</text>
+<text x="75" y="230.0" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#374151">0.017</text>
+<text x="75" y="148.0" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#374151">0.026</text>
+<text x="75" y="66.0" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#374151">0.035</text>
+<text x="413.5" y="430" text-anchor="middle" font-family="sans-serif" font-size="12.5" fill="#374151">上下文长度 L (tokens)</text>
+<text x="16" y="226.0" text-anchor="middle" font-family="sans-serif" font-size="12.5" fill="#374151" transform="rotate(-90 16 226.0)">JMS (GB·s/tok)</text>
+<rect x="103.2" y="250.2" width="42.4" height="139.8" fill="#2563eb" opacity="0.35"/>
+<line x1="124.4" y1="239.7" x2="124.4" y2="260.7" stroke="#111827" stroke-width="1"/>
+<line x1="120.4" y1="239.7" x2="128.4" y2="239.7" stroke="#111827" stroke-width="1"/>
+<line x1="120.4" y1="260.7" x2="128.4" y2="260.7" stroke="#111827" stroke-width="1"/>
+<rect x="151.6" y="241.1" width="42.4" height="148.9" fill="#dc2626" opacity="0.35"/>
+<line x1="172.9" y1="227.7" x2="172.9" y2="254.4" stroke="#111827" stroke-width="1"/>
+<line x1="168.9" y1="227.7" x2="176.9" y2="227.7" stroke="#111827" stroke-width="1"/>
+<line x1="168.9" y1="254.4" x2="176.9" y2="254.4" stroke="#111827" stroke-width="1"/>
+<text x="148.3" y="382.0" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>
+<text x="148.3" y="407" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#374151">1024</text>
+<rect x="235.8" y="240.2" width="42.4" height="149.8" fill="#2563eb" opacity="0.35"/>
+<line x1="257.0" y1="222.3" x2="257.0" y2="258.2" stroke="#111827" stroke-width="1"/>
+<line x1="253.0" y1="222.3" x2="261.0" y2="222.3" stroke="#111827" stroke-width="1"/>
+<line x1="253.0" y1="258.2" x2="261.0" y2="258.2" stroke="#111827" stroke-width="1"/>
+<rect x="284.2" y="230.2" width="42.4" height="159.8" fill="#dc2626" opacity="0.35"/>
+<line x1="305.5" y1="210.4" x2="305.5" y2="250.0" stroke="#111827" stroke-width="1"/>
+<line x1="301.5" y1="210.4" x2="309.5" y2="210.4" stroke="#111827" stroke-width="1"/>
+<line x1="301.5" y1="250.0" x2="309.5" y2="250.0" stroke="#111827" stroke-width="1"/>
+<text x="280.9" y="382.0" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>
+<text x="280.9" y="407" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#374151">2048</text>
+<rect x="368.4" y="221.3" width="42.4" height="168.7" fill="#2563eb" opacity="0.35"/>
+<line x1="389.6" y1="193.8" x2="389.6" y2="248.9" stroke="#111827" stroke-width="1"/>
+<line x1="385.6" y1="193.8" x2="393.6" y2="193.8" stroke="#111827" stroke-width="1"/>
+<line x1="385.6" y1="248.9" x2="393.6" y2="248.9" stroke="#111827" stroke-width="1"/>
+<rect x="416.8" y="216.4" width="42.4" height="173.6" fill="#dc2626" opacity="0.35"/>
+<line x1="438.1" y1="186.4" x2="438.1" y2="246.3" stroke="#111827" stroke-width="1"/>
+<line x1="434.1" y1="186.4" x2="442.1" y2="186.4" stroke="#111827" stroke-width="1"/>
+<line x1="434.1" y1="246.3" x2="442.1" y2="246.3" stroke="#111827" stroke-width="1"/>
+<text x="413.5" y="382.0" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>
+<text x="413.5" y="407" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#374151">3072</text>
+<rect x="501.0" y="203.9" width="42.4" height="186.1" fill="#2563eb" opacity="0.35"/>
+<line x1="522.2" y1="162.7" x2="522.2" y2="245.0" stroke="#111827" stroke-width="1"/>
+<line x1="518.2" y1="162.7" x2="526.2" y2="162.7" stroke="#111827" stroke-width="1"/>
+<line x1="518.2" y1="245.0" x2="526.2" y2="245.0" stroke="#111827" stroke-width="1"/>
+<rect x="549.4" y="205.6" width="42.4" height="184.4" fill="#dc2626" opacity="0.35"/>
+<line x1="570.7" y1="163.2" x2="570.7" y2="247.9" stroke="#111827" stroke-width="1"/>
+<line x1="566.7" y1="163.2" x2="574.7" y2="163.2" stroke="#111827" stroke-width="1"/>
+<line x1="566.7" y1="247.9" x2="574.7" y2="247.9" stroke="#111827" stroke-width="1"/>
+<text x="546.1" y="382.0" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>
+<text x="546.1" y="407" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#374151">4096</text>
+<rect x="633.6" y="161.7" width="42.4" height="228.3" fill="#2563eb" opacity="0.35"/>
+<line x1="654.8" y1="91.8" x2="654.8" y2="231.6" stroke="#111827" stroke-width="1"/>
+<line x1="650.8" y1="91.8" x2="658.8" y2="91.8" stroke="#111827" stroke-width="1"/>
+<line x1="650.8" y1="231.6" x2="658.8" y2="231.6" stroke="#111827" stroke-width="1"/>
+<rect x="682.0" y="173.8" width="42.4" height="216.2" fill="#dc2626" opacity="0.35"/>
+<line x1="703.3" y1="102.9" x2="703.3" y2="244.7" stroke="#111827" stroke-width="1"/>
+<line x1="699.3" y1="102.9" x2="707.3" y2="102.9" stroke="#111827" stroke-width="1"/>
+<line x1="699.3" y1="244.7" x2="707.3" y2="244.7" stroke="#111827" stroke-width="1"/>
+<text x="678.7" y="382.0" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>
+<text x="678.7" y="407" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#374151">6144</text>
+<rect x="102" y="74" width="13" height="13" fill="#2563eb"/>
+<text x="119" y="85" font-family="sans-serif" font-size="10.5" fill="#374151">KV_F16（高内存·低时延）</text>
+<rect x="332" y="74" width="13" height="13" fill="#dc2626"/>
+<text x="349" y="85" font-family="sans-serif" font-size="10.5" fill="#374151">KV_Q8_0（低内存·高时延）</text>
+<text x="102" y="102" font-family="sans-serif" font-size="9" fill="#6b7280">灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序</text>
+<text x="390.0" y="454" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#6b7280">数据来源：Apple M5 / llama.cpp Metal / Qwen2.5-1.5B，2026-12-17</text>
+</svg>

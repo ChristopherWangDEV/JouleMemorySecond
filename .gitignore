@@ -1,0 +1,22 @@
+# 大模型权重与二进制体积大，不纳入 Git 仓库（README 有获取方式）
+*.gguf
+*.safetensors
+*.tgz
+*.tar.gz
+bin/
+models/
+
+# macOS 元数据
+.DS_Store
+._*
+__MACOSX/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 运行时日志
+*.log
