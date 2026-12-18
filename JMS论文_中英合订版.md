@@ -125,7 +125,9 @@ kv-cache 随上下文长度 $L$ 线性增长，总时长 $T$ 亦随 $L$ 增长�
 
 对模块 $i$：常驻模块贡献 $M_iT$；按需模块贡献 $\int_0^T m_i(t)dt$。总账可逐模块拆分归因：
 
-$$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt\cdot\frac{T}{N}$$
+$$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
+
+> **量纲核对**：$\int m_i(t)dt$ 的量纲为 GB·s，除以 $N$ 得 GB·s/tok，与 JMS 定义一致。此前版本误乘 $\frac{T}{N}$（s/tok），会得到 GB·s²/tok² 的错量纲（即 §2.2 明确否定的"token 平方"），现予订正。常驻模块 $m_i(t)=M_i$ 为常数，其贡献 $M_iT/N$ 自然包含在内。
 
 ### 性质 5（稀疏兑换记账：NL-JMS 的三项分解）
 
@@ -228,7 +230,9 @@ L 情形下这张图 alone 即足够。
 
 硬件能力不是常数，是随工作点 $\omega=(B,L,p,s,op)$（batch、ctx 长度、prefill/decode 比、稀疏/MoE 激活率、算子 mix）变化的 Roofline 双上界曲面：
 
-$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\mathrm{BW}\cdot\frac{B_{op}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
+$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
+
+> **量纲核对**：访存受限支 $\mathrm{BW}/S(\omega)$ 的量纲为 (B/s)/(B/tok)=tok/s；算力受限支 $P_{peak}/C(\omega)$ 中 $C(\omega)$ 取**每 token 计算量**（FLOP/tok，标定表按 batch 给出后除以 batch 归一），量纲为 (FLOP/s)/(FLOP/tok)=tok/s。此前版本把带宽写成 $\mathrm{BW}\cdot B_{op}/S(\omega)$（$B_{op}$ 与 BW 同为带宽，重复相乘），量纲错乱，现予订正。
 
 - decode 小 batch 自动走访存支（旧常数 HCM 为其特例）；
 - prefill / 大 batch 自动切算力支；
@@ -2103,7 +2107,9 @@ The kv-cache grows linearly with context length $L$, and the total duration $T$ 
 
 For module $i$: resident modules contribute $M_iT$; on-demand modules contribute $\int_0^T m_i(t)dt$. The ledger can be attributed module by module:
 
-$$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt\cdot\frac{T}{N}$$
+$$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
+
+> **Dimensional check**: $\int m_i(t)dt$ has units GB·s; dividing by $N$ gives GB·s/tok, consistent with the definition of JMS. Earlier versions incorrectly multiplied by $\frac{T}{N}$ (s/tok), yielding the wrong GB·s²/tok² dimension (the "token squared" error explicitly rejected in §2.2); now corrected. For a resident module $m_i(t)=M_i$ is constant, whose contribution $M_iT/N$ is included naturally.
 
 ### Property 5 (Sparse Exchange Accounting: The Three-Term Decomposition of NL-JMS)
 
@@ -2206,7 +2212,9 @@ Under the same hardware and same quality, the scheme with lower JMS is directly 
 
 Hardware capability is not a constant but a Roofline dual upper-bound surface that varies with the operating point $\omega=(B,L,p,s,op)$ (batch, context length, prefill/decode ratio, sparsity/MoE activation rate, operator mix):
 
-$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\mathrm{BW}\cdot\frac{B_{op}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
+$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{memory-bound}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{compute-bound}}\Big)\quad[\mathrm{tok/s}]$$
+
+> **Dimensional check**: the memory-bound branch $\mathrm{BW}/S(\omega)$ has units (B/s)/(B/tok)=tok/s; in the compute-bound branch $P_{peak}/C(\omega)$, $C(\omega)$ denotes **per-token compute** (FLOP/tok; the table lists per-batch values, normalized by batch), giving (FLOP/s)/(FLOP/tok)=tok/s. Earlier versions wrote $\mathrm{BW}\cdot B_{op}/S(\omega)$ (with $B_{op}$ being bandwidth like BW, multiplied twice), which had a broken dimension; now corrected.
 
 - decode with small batch automatically takes the memory-bound branch (the old constant HCM is a special case);
 - prefill / large batch automatically switches to the compute-bound branch;
