@@ -22,11 +22,19 @@ License for the specific language governing permissions and limitations.
 
 Third-party components (NOT redistributed in this package; referenced only)
 ---------------------------------------------------------------------------
+Import dependencies of the source code:
+- Python 3.9+ standard library (ctypes, json, math, struct, statistics,
+  threading, time, urllib, subprocess, os, sys) .... PSF License Agreement
+  Used by all 8 scripts. Seven scripts use ONLY the standard library.
+- mlx_lm (which internally imports mlx) ............ MIT License, Apple Inc.
+  Used only by code/run_mlx_crosscheck.py; installed at runtime via
+  `pip install mlx mlx-lm`, not bundled. Verified from the installed
+  distribution metadata (License: MIT). Permissive, compatible with Apache 2.0.
+
+External engines / models (invoked as separate processes, not bundled):
 - llama.cpp ................................ MIT License (https://github.com/ggml-org/llama.cpp)
-- MLX / mlx-lm (Apple) ...................... MIT License
 - Ollama .................................... MIT License
 - Qwen2.5-1.5B-Instruct model weights ....... Apache License 2.0 (Alibaba Cloud)
-- Python 3.9+ standard library .............. PSF License Agreement
 
 No GPL-licensed or copyleft code is included, linked, or redistributed in
 this package. The package is intended for free closed-source commercial use

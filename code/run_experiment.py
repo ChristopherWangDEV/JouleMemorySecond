@@ -11,7 +11,7 @@ run_experiment.py -- 判优反转实证（论文 §7.3）
   后端：llama.cpp llama-server（单进程，RSS 干净）
   模型：Qwen2.5-1.5B-Instruct 的两种量化
     - Q4_K_M：低内存
-    - Q8_0  ：高内存、单位 token 计算量可能更低（判优反转的候选）
+    - Q8_0  ：高内存（权重量化更粗），作为权重量化对照组
   工作点：上下文长度 L ∈ {512, 1024, 2048, 4096}
   每个工作点重复 R 次，算 JMS ± 95% 置信带
   观测：两方案 JMS 随 L 的曲线是否交叉（判优反转）
@@ -26,7 +26,7 @@ import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from jms_core import RSSSampler, generate_llamacpp, compute_jms, summarize, significant
+from jms_core import RSSSampler, generate_llamacpp, compute_jms, summarize
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 交付包根目录
 DATA = os.path.join(HERE, "data")

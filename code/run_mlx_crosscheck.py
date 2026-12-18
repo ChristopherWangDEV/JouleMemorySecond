@@ -9,7 +9,8 @@ run_mlx_crosscheck.py -- 独立引擎交叉验证（孤证不立）
 
 引擎：MLX LM（Apple 官方 MLX 框架，MIT 许可，Metal 后端）
 目的：用完全独立于 llama.cpp 的推理栈，在同一模型（Qwen2.5-1.5B）
-      上复测 JMS，验证 llama.cpp 观测到的判优反转与 JMS 数值不是引擎特有假象。
+      上复测 JMS，验证 JMS 随上下文增长的幅度行为不是引擎特有假象。
+      注意：本脚本只扫单一 4-bit 配置，能复核增长趋势，不能复核 KV 精度排序反转。
 
 测量口径与 jms_core 完全一致：M(t)=本进程 RSS(libproc)，逐 token 时间戳，
 JMS = ∫M dt / N。
@@ -22,9 +23,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from jms_core import RSSSampler, _rss_bytes, GB
+from jms_core import RSSSampler
 
-import mlx.core as mx
 from mlx_lm import load
 from mlx_lm.sample_utils import make_sampler
 

@@ -72,6 +72,15 @@ Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单
 
 完整文本见 `LICENSE-APACHE-2.0.txt`、`LICENSE-CC-BY-4.0.txt`、`NOTICE`。
 
+### 代码 import 依赖的协议盘点（逐一核实）
+
+| 被 import 的库 | 用在哪些脚本 | 协议 | 是否随包分发 | 红线判定 |
+|---|---|---|---|---|
+| Python 标准库（`ctypes/json/math/struct/statistics/threading/time/urllib/subprocess/os/sys`） | 全部 8 个脚本 | PSF License Agreement | 否（系统自带） | ✅ 免费商用 |
+| `mlx_lm`（含其内部 `mlx`） | 仅 `run_mlx_crosscheck.py` | **MIT**（Apple Inc.，已核实 dist-info License: MIT） | 否（运行时 `pip install mlx mlx-lm`） | ✅ 免费闭源商用 |
+
+**结论**：8 个脚本中 7 个**零第三方依赖**（纯标准库）；唯一外部库 `mlx_lm` 为 MIT，与 Apache 2.0 代码兼容、无传染性、无需付费。`mlx_lm` 是运行时可选依赖——不装它只影响独立引擎交叉验证那一个脚本，其余实验与绘图全部可离线运行。**无任何 GPL/传染性、无付费依赖。**
+
 ## 上传到 GitHub（由作者自行执行）
 
 本包不含凭据，也未按作者要求代为推送。自行推送示例：
@@ -88,6 +97,8 @@ git push -u origin main
 ```
 
 模型权重与 llama.cpp 二进制体积较大，已由 `.gitignore` 排除，仓库只含文本/代码/图/数据，体积很小。
+
+---
 
 ---
 
@@ -196,7 +207,7 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 
 $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{稳态段}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{脉冲时空}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{兑换惩罚}}$$
 
-其中 $\Delta t_{xfer}=T-N\bar t_{steady}$ 为兑换时间残差。三项均由轨迹观测得到，不预测触发时机（详见 §3.4）。
+其中 $\Delta t_{xfer}=T-N\bar t_{steady}$ 为兑换时间残差。三项由轨迹事后归因得到，不预测触发时机（详见 §3.4）。**归因的实现方式**：脉冲项与兑换项由轨迹独立算出，稳态段作为「闭合残差」由 $\mathrm{JMS}_{direct}-\text{脉冲}-\text{兑换}$ 反推，以保证三项之和恒等于直接积分；在稳态基线恒定的理想情形下它等于 $M_0\bar t_{steady}$（实测两者相差 <0.1%）。这是「事后归因」而非「三项各自独立测量」，不声称能分离因果。
 
 **切换判据**：定义脉冲面积占比 $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$，当 $\pi>\pi_0$（建议 $\pi_0=0.05$，需按负载标定）时走 NL-JMS，否则走 L-JMS。$\pi_0$ 为经验阈值，文中给出的是建议值而非标定结果。
 >
@@ -550,7 +561,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 **观测到的三条证据**：
 
 1. **单点指标全程冲突（判优反转的结构性证据）**：在全部 5 个工作点上，按 $\bar M$ 判优恒为 $KV\_Q8\_0$ 更优（内存更低），按 $\bar t$ 判优恒为 $KV\_F16$ 更优（时延更低）。两个单点指标给出**完全相反**的排序——这正是性质 2 断言的"任何单点指标都无法替代二维总账"的真实复现，且冲突是结构性的、不依赖噪声。
-2. **JMS 给出唯一排序且发生反转**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大、而量化时延惩罚近似恒定，两方案的 JMS 轨迹穿越等 JMS 双曲线。
+2. **JMS 给出唯一排序且发生反转**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GB）、同时量化时延惩罚被摊薄（0.87→0.09 ms/tok），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，实测是随 $L$ 递减的——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
 3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"是稳健的定性结论；就 JMS 而言，我们只能说"样本均值差在 3072 与 4096 两个标称点之间变号"（Δ×1000 从 +0.527 变为 −0.180），这是样本层面的观察，不是总体反转的统计推断；交叉点位置在 95% 置信水平下不可精确断言**。若要推断总体反转，须随机交错运行两方案、保留配对记录并检验精度×长度的交互作用。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
 
 ![分组柱状对比（中文）](figures/zh_bar.svg)
@@ -622,7 +633,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 为回应"孤证不立"，本节用**两组彼此独立的实验配置**交叉验证 §7.5 的结论，而非依赖单一测量：
 
-**（1）跨扫描的重复复现。** 权重精度扫描（§7.5 前的预备实验）与 KV 精度扫描（§7.5.1）是两次独立启动服务、独立采样、独立重复的运行。在 $L=1024$ 工作点上，权重扫描的 Q4_K_M 配置测得 $\mathrm{JMS}=0.0150$，KV 扫描的 $KV\_F16$ 配置（同为 Q4 权重 + 全精度 KV）测得 $\mathrm{JMS}=0.0148$——两者相差仅 1.3%，落在彼此置信带内。同一物理配置在两次独立实验中给出一致的 JMS，证明测量口径稳定、结果可复算，排除了单次运行的偶然性。
+**（1）跨扫描的重复复现。** 权重精度扫描（§7.5 前的预备实验）与 KV 精度扫描（§7.5.1）是两次独立启动服务、独立采样、独立重复的运行。在 $L=1024$ 工作点上，权重扫描的 Q4_K_M 配置测得 $\mathrm{JMS}=0.0150$（生成 128 token / 3 次），KV 扫描的 $KV\_F16$ 配置（同为 Q4 权重 + 全精度 KV）测得 $\mathrm{JMS}=0.0148$（生成 200 token / 6 次）——两者相差 1.6%。**须注意两次运行的生成长度与重复次数不同**，故这不是严格意义上的「同一工作点复现」，而是「同一权重+KV 精度组合在不同生成长度下 JMS 量级一致」的佐证：考虑到 prefill 摊销比例随生成长度变化，1.6% 的接近程度支持测量口径的稳定性，但不构成方差意义上的严格重现。
 
 **（2）多配置族的方向一致性。** 三组独立配置扫描（权重量化、KV 精度、并发摊销）共同呈现 JMS 的如下行为，无一与之矛盾：
 - 凡"内存↓且时延↓"的双优配置（权重量化 Q4 相对 Q8），JMS 单调更低——符合定义；
@@ -1542,7 +1553,8 @@ run_mlx_crosscheck.py -- 独立引擎交叉验证（孤证不立）
 
 引擎：MLX LM（Apple 官方 MLX 框架，MIT 许可，Metal 后端）
 目的：用完全独立于 llama.cpp 的推理栈，在同一模型（Qwen2.5-1.5B）
-      上复测 JMS，验证 llama.cpp 观测到的判优反转与 JMS 数值不是引擎特有假象。
+      上复测 JMS，验证 JMS 随上下文增长的幅度行为不是引擎特有假象。
+      注意：本脚本只扫单一 4-bit 配置，能复核增长趋势，不能复核 KV 精度排序反转。
 
 测量口径与 jms_core 完全一致：M(t)=本进程 RSS(libproc)，逐 token 时间戳，
 JMS = ∫M dt / N。
@@ -1555,9 +1567,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from jms_core import RSSSampler, _rss_bytes, GB
+from jms_core import RSSSampler
 
-import mlx.core as mx
 from mlx_lm import load
 from mlx_lm.sample_utils import make_sampler
 
@@ -2270,7 +2281,7 @@ Depending on whether $M(t)$ is approximately continuous, JMS splits into two bra
 
 $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{稳态段}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{脉冲时空}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{兑换惩罚}}$$
 
-where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. All three terms are obtained from trajectory observation and do not predict trigger timing (see §3.4 for details).
+where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The three terms are attributed post hoc from the trajectory and do not predict trigger timing (see §3.4). **Implementation of the attribution**: pulse and exchange are computed independently from the trajectory, while the steady term is back-solved as the "closure residual" $\mathrm{JMS}_{direct}-\text{pulse}-\text{exchange}$ to guarantee the three sum identically to the direct integral; with a constant steady baseline it equals $M_0\bar t_{steady}$ (measured difference <0.1%). This is "post-hoc attribution," not "three independently measured terms," and makes no causal-separation claim.
 
 **Switching criterion**: Define the pulse-area fraction $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$; when $\pi>\pi_0$ (suggested $\pi_0=0.05$, requiring workload-specific calibration) use NL-JMS, otherwise use L-JMS. $\pi_0$ is an empirical threshold, and the value given in this paper is a suggestion rather than a calibrated result.
 >
@@ -2624,7 +2635,7 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 **Three observed lines of evidence**:
 
 1. **Single-point metrics conflict throughout (structural evidence of ranking reversal)**: At all five operating points, ranking by $\bar M$ always favors $KV\_Q8\_0$ (lower memory), while ranking by $\bar t$ always favors $KV\_F16$ (lower latency). The two single-point metrics give **completely opposite** orderings—this is a real replication of Property 2's assertion that "no single-point metric can substitute for the two-dimensional ledger," and the conflict is structural, not noise-dependent.
-2. **JMS gives a unique ranking and a reversal**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length while the quantization latency penalty stays roughly constant, the JMS trajectories of the two schemes cross the iso-JMS hyperbolas.
+2. **JMS gives a unique ranking and a reversal**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GB) while the quantization latency penalty is amortized away (0.87→0.09 ms/tok), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant"—it decreases with $L$; the reversal is jointly driven by "widening memory gap + shrinking latency penalty."
 3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" is a robust qualitative conclusion; regarding JMS we can only state that "the sample mean difference changes sign between the two nominal points 3072 and 4096" (Δ×1000 from +0.527 to −0.180)—a sample-level observation, not a statistical inference of a population reversal; the crossing point cannot be precisely asserted at the 95% level**. Inferring a population reversal would require interleaved runs, paired records, and a test of the precision×length interaction. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
 
 ![Grouped bar comparison (English)](figures/en_bar.svg)
@@ -2691,7 +2702,7 @@ Table 7.1 is updated according to the measurements in this section ("*" indicate
 
 To respond to the principle that "no conclusion rests on a single piece of evidence," this section cross-validates the conclusions of §7.5 using **two mutually independent experimental configurations** rather than relying on a single measurement:
 
-**(1) Repeated reproduction across sweeps.** The weight-precision sweep (a preliminary experiment before §7.5) and the KV-precision sweep (§7.5.1) are runs with independently started services, independent sampling, and independent repetitions. At the $L=1024$ operating point, the Q4_K_M configuration of the weight sweep yielded $\mathrm{JMS}=0.0150$, while the $KV\_F16$ configuration of the KV sweep (also Q4 weights + full-precision KV) yielded $\mathrm{JMS}=0.0148$—a difference of only 1.3%, falling within each other's confidence bands. The same physical configuration gives consistent JMS across two independent experiments, demonstrating a stable measurement convention and reproducible results, ruling out the contingency of a single run.
+**(1) Repeated reproduction across sweeps.** The weight-precision sweep (a preliminary experiment before §7.5) and the KV-precision sweep (§7.5.1) are runs with independently started services, independent sampling, and independent repetitions. At the $L=1024$ operating point, the Q4_K_M configuration of the weight sweep yielded $\mathrm{JMS}=0.0150$ (128 tokens / 3 repeats), while the $KV\_F16$ configuration of the KV sweep (also Q4 weights + full-precision KV) yielded $\mathrm{JMS}=0.0148$ (200 tokens / 6 repeats)—a 1.6% difference. **Note that generation length and repeat count differ**, so this is not a reproduction of the "same operating point"; it is corroboration that "the same weight+KV-precision combination gives a consistent JMS magnitude across generation lengths". Given that the prefill-amortization fraction changes with length, the 1.6% closeness supports measurement stability but is not a variance-level strict reproduction.
 
 **(2) Directional consistency across configuration families.** Three independent configuration sweeps (weight quantization, KV precision, concurrency amortization) jointly exhibit the following JMS behaviors, with none contradicting them:
 - All "double-win" configurations with "memory↓ and latency↓" (weight quantization Q4 vs Q8) have monotonically lower JMS—consistent with the definition;
@@ -3612,7 +3623,8 @@ run_mlx_crosscheck.py -- 独立引擎交叉验证（孤证不立）
 
 引擎：MLX LM（Apple 官方 MLX 框架，MIT 许可，Metal 后端）
 目的：用完全独立于 llama.cpp 的推理栈，在同一模型（Qwen2.5-1.5B）
-      上复测 JMS，验证 llama.cpp 观测到的判优反转与 JMS 数值不是引擎特有假象。
+      上复测 JMS，验证 JMS 随上下文增长的幅度行为不是引擎特有假象。
+      注意：本脚本只扫单一 4-bit 配置，能复核增长趋势，不能复核 KV 精度排序反转。
 
 测量口径与 jms_core 完全一致：M(t)=本进程 RSS(libproc)，逐 token 时间戳，
 JMS = ∫M dt / N。
@@ -3625,9 +3637,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from jms_core import RSSSampler, _rss_bytes, GB
+from jms_core import RSSSampler
 
-import mlx.core as mx
 from mlx_lm import load
 from mlx_lm.sample_utils import make_sampler
 
