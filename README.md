@@ -112,6 +112,10 @@ git push -u origin main
 
 ---
 
+---
+
+---
+
 # 附：论文全文（中英合订）
 
 > 以下为本项目论文全文，中文版在前、英文润色版在后。为便于 GitHub 直接阅读，全文内嵌于本 README；同一内容另见 `JMS论文_中英合订版.md`。图表位于 `figures/`。
@@ -583,6 +587,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 兑换惩罚 | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.028181 | 66.2% |
 | **合计** | NL-JMS（=$JMS_{direct}$） | **0.042581** | 100% |
 
+> **显示舍入说明**：表中三项各自四舍五入到 6 位，显示值相加为 0.042582，与合计行 0.042581 相差 $10^{-6}$，属逐项舍入累积；精确闭合由未舍入值保证（脚本 `closure_check=0`）。
+
 其中 $M_0=1.2551$ GB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
 
 **关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GB·s 的脉冲时空。
@@ -603,7 +609,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ![M(t) 内存剖面图（中文）](figures/zh_profile.svg)
 
-**图 6** $M(t)$ 内存剖面：冷启动、热请求与长 prefill 脉冲造成的驻留相位切换。
+**图 6** $M(t)$ 内存剖面：冷启动、热请求与长 prefill 脉冲造成的驻留相位切换。**注**：竖虚线为按 `wall_s` 累加的**估算时刻**（与采样时间轴不同源，估算总时长比真实采样长约 11%），仅作相位先后的示意，不表示事件的精确起始点；精确对齐需补存同源时间戳。
 
 #### 7.5.3 并发摊销：JMS 自动记账吞吐收益
 
@@ -1703,7 +1709,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
-        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换",
+        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
         "y_mem": "驻留内存 M(t) (GB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
@@ -1737,7 +1743,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
-        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch",
+        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
         "y_mem": "Resident memory M(t) (GB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
@@ -1767,9 +1773,6 @@ def svg_head(w, h, title, sub=""):
          f'<text x="{w/2}" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#111827">{esc(title)}</text>']
     if sub:
         o.append(f'<text x="{w/2}" y="47" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{MUTED}">{esc(sub)}</text>')
-    o.append(f'<text x="{w/2}" y="{h-6}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="{MUTED}">{esc(L["_note"] if "_note" in L else "")}</text>')
-    # 移除占位（下面单独写 note）
-    o.pop()
     return o
 
 
@@ -1932,7 +1935,7 @@ def plot_batch(data, lang):
     ctxs = sorted({c for pts in series.values() for c, _ in pts})
     allj = [j for pts in series.values() for _, j in pts]
     jlo, jhi = 0, max(allj) * 1.1
-    def X(c): return x0 + (ctxs.index(c)+0.5)/(len(ctxs))*(x1-x0) if False else x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
+    def X(c): return x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
     def Y(j): return y1 - (j-jlo)/(jhi-jlo)*(y1-y0)
     xt = [(X(c), str(c)) for c in ctxs]
     yt = [(Y(jhi*i/4), f"{jhi*i/4:.3f}") for i in range(5)]
@@ -2657,6 +2660,8 @@ Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a
 | Exchange penalty | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.028181 | 66.2% |
 | **Total** | NL-JMS (=$JMS_{direct}$) | **0.042581** | 100% |
 
+> **Display-rounding note**: each term is rounded to 6 decimals; the displayed terms sum to 0.042582 versus 0.042581 in the total row, a $10^{-6}$ accumulation of per-term rounding. Exact closure holds on unrounded values (script `closure_check=0`).
+
 Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$ s, area $\int M dt=3.4065$ GB·s, pulse area $\int\max(0,M-M_0)dt=0.0354$ GB·s, exchange residual $\Delta t_{xfer}=1.796$ s (mainly from the long-prefill phase), and $N=80$ tokens. The direct integral $\mathrm{JMS}_{direct}=3.4065/80=0.042581$ matches the three-term sum exactly.
 
 **Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%**—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
@@ -2673,7 +2678,7 @@ Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$
 
 ![M(t) memory profile (English)](figures/en_profile.svg)
 
-**Figure 6** $M(t)$ memory profile: residency phase switches caused by cold start, warm requests, and the long-prefill pulse.
+**Figure 6** $M(t)$ memory profile: residency phase switches caused by cold start, warm requests, and the long-prefill pulse. **Note**: dashed vertical lines are **estimated times** accumulated from `wall_s` (not sourced from the sampling clock; the estimated total runs ~11% longer than the real trace), serving only as a phase-order illustration, not exact event onsets; precise alignment requires same-source timestamps.
 
 #### 7.5.3 Concurrency Amortization: JMS Automatically Accounts for Throughput Gains
 
@@ -3773,7 +3778,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
-        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换",
+        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
         "y_mem": "驻留内存 M(t) (GB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
@@ -3807,7 +3812,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
-        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch",
+        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
         "y_mem": "Resident memory M(t) (GB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
@@ -3837,9 +3842,6 @@ def svg_head(w, h, title, sub=""):
          f'<text x="{w/2}" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#111827">{esc(title)}</text>']
     if sub:
         o.append(f'<text x="{w/2}" y="47" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{MUTED}">{esc(sub)}</text>')
-    o.append(f'<text x="{w/2}" y="{h-6}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="{MUTED}">{esc(L["_note"] if "_note" in L else "")}</text>')
-    # 移除占位（下面单独写 note）
-    o.pop()
     return o
 
 
@@ -4002,7 +4004,7 @@ def plot_batch(data, lang):
     ctxs = sorted({c for pts in series.values() for c, _ in pts})
     allj = [j for pts in series.values() for _, j in pts]
     jlo, jhi = 0, max(allj) * 1.1
-    def X(c): return x0 + (ctxs.index(c)+0.5)/(len(ctxs))*(x1-x0) if False else x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
+    def X(c): return x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
     def Y(j): return y1 - (j-jlo)/(jhi-jlo)*(y1-y0)
     xt = [(X(c), str(c)) for c in ctxs]
     yt = [(Y(jhi*i/4), f"{jhi*i/4:.3f}") for i in range(5)]

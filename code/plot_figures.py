@@ -49,7 +49,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
-        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换",
+        "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
         "y_mem": "驻留内存 M(t) (GB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
@@ -83,7 +83,7 @@ L = {
         "y_stack": "JMS (GB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
-        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch",
+        "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
         "y_mem": "Resident memory M(t) (GB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
@@ -113,9 +113,6 @@ def svg_head(w, h, title, sub=""):
          f'<text x="{w/2}" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#111827">{esc(title)}</text>']
     if sub:
         o.append(f'<text x="{w/2}" y="47" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{MUTED}">{esc(sub)}</text>')
-    o.append(f'<text x="{w/2}" y="{h-6}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="{MUTED}">{esc(L["_note"] if "_note" in L else "")}</text>')
-    # 移除占位（下面单独写 note）
-    o.pop()
     return o
 
 
@@ -278,7 +275,7 @@ def plot_batch(data, lang):
     ctxs = sorted({c for pts in series.values() for c, _ in pts})
     allj = [j for pts in series.values() for _, j in pts]
     jlo, jhi = 0, max(allj) * 1.1
-    def X(c): return x0 + (ctxs.index(c)+0.5)/(len(ctxs))*(x1-x0) if False else x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
+    def X(c): return x0 + (ctxs.index(c)+1)/(len(ctxs)+1)*(x1-x0)
     def Y(j): return y1 - (j-jlo)/(jhi-jlo)*(y1-y0)
     xt = [(X(c), str(c)) for c in ctxs]
     yt = [(Y(jhi*i/4), f"{jhi*i/4:.3f}") for i in range(5)]
