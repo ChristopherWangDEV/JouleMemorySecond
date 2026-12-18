@@ -78,6 +78,8 @@ git push -u origin main
 
 ---
 
+---
+
 # 附：论文全文（中英合订）
 
 > 以下为本项目论文全文，中文版在前、英文润色版在后。为便于 GitHub 直接阅读，全文内嵌于本 README；同一内容另见 `JMS论文_中英合订版.md`。图表位于 `figures/`。
@@ -92,7 +94,7 @@ git push -u origin main
 >
 > **历史版本说明**：本版为结构重排后的完整稿。相比前版：(a) 补齐 ④⑤——判优反转的实证化实验设计（§9.3）与 JMS 测量不确定度传播（§7.4）；(b) 全文按"定义 → 性质 → 诊断 → 框架 → 协议 → 证据 → 边界"重排，消除章节交错；(c) 新增 §1.3 阅读导引与全文结构图，解决章节过多导致的迷失感。
 
-**摘要** — 长链路 LLM 推理（长上下文、Agent 多轮循环、推理模型长思维链）的成本由内存占用与执行时长共同决定，二者在 kv-cache 全生命周期中强耦合：缓存常驻抬高显存、按步重算或按需读取抬升时长，二者之间存在此消彼长的兑换关系。现有度量口径各自只覆盖一个侧面：显存峰值看不见兑换、时延类指标不显内存、GB-seconds 类资源-时间积缺少 token 归一的跨配置可比性与长链路判优分析。本文以**焦耳内存秒（Joule-Memory-Second, JMS）**为核心判据，给出一套面向长链路 LLM 推理的成本度量、诊断与分层评价框架。成本层以 $\mathrm{JMS}=\bar M\cdot\bar t$（单 token 平均驻留内存 GB × 单 token 平均时延 s/token）判优并以双轴归因；针对稀疏语义（压缩点/读取点）破坏连续近似的情形，将 JMS 分为**线性（L-JMS）**与**非线性（NL-JMS）**两支，以后者的"稳态+脉冲+兑换惩罚"三项观测式分解刻画内存↔时间↔质量的兑换；比较层以随工作点参数化的 Roofline 双上界曲面 $\mathrm{HCM}(\omega)$ 与沿轨迹积分的 $\mathrm{HUR}$ 实现跨硬件、跨质量场景下的同类软件比较，综合优值 HEM 汇聚硬件利用、成本与质量三个正交维度。本文证明：JMS 与单点指标非等价、存在判优反转、可分解、且能记账稀疏兑换；并给出 JMS 的测量不确定度传播关系与标准化测量协议。仿真验证了成本层性质与跨口径一致性。本文的贡献不在于首创"内存×时间"积——该思想在 GB-seconds、EDP 等先例中已有——而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
+**摘要** — 长链路 LLM 推理（长上下文、Agent 多轮循环、推理模型长思维链）的成本由内存占用与执行时长共同决定，二者在 kv-cache 全生命周期中强耦合：缓存常驻抬高显存、按步重算或按需读取抬升时长，二者之间存在此消彼长的兑换关系。现有度量口径各自只覆盖一个侧面：显存峰值看不见兑换、时延类指标不显内存、GB-seconds 类资源-时间积缺少 token 归一的跨配置可比性与长链路判优分析。本文以**焦耳内存秒（Joule-Memory-Second, JMS）**为核心判据，给出一套面向长链路 LLM 推理的成本度量、诊断与分层评价框架。成本层以 $\mathrm{JMS}=\bar M\cdot\bar t$（单 token 平均驻留内存 GB × 单 token 平均时延 s/token）判优并以双轴归因；针对稀疏语义（压缩点/读取点）破坏连续近似的情形，将 JMS 分为**线性（L-JMS）**与**非线性（NL-JMS）**两支，以后者的"稳态+脉冲+兑换惩罚"三项观测式分解刻画内存↔时间↔质量的兑换；比较层以随工作点参数化的 Roofline 双上界曲面 $\mathrm{HCM}(\omega)$ 与沿轨迹积分的 $\mathrm{HUR}$ 实现跨硬件、跨质量场景下的同类软件比较，综合优值 HEM 汇聚硬件利用、成本与质量三个正交维度。本文证明：JMS 与单点指标非等价、存在判优反转、可分解、且能记账稀疏兑换；并给出 JMS 的测量不确定度传播关系与标准化测量协议。仿真验证了成本层性质与跨口径一致性；真实硬件实测（Apple M5，llama.cpp 与 MLX LM 双引擎）进一步复现了判优反转与三项分解，并暴露了 L/NL 判据在"脉冲小、兑换大"负载下的不足。本文的贡献不在于首创"内存×时间"积——该思想在 GB-seconds、EDP 等先例中已有——而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
 ---
 
@@ -147,7 +149,7 @@ git push -u origin main
 | $\bar M$ | 平均驻留内存 $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
 | $\bar t$ | 单 token 平均时延 $=T/N$ | s/tok |
 | $S$ | 权重+KV 每 token 读取字节数 | B/tok |
-| $B_{op}$ | 工作点 $\omega$ 下有效访存带宽 | B/s |
+| $\mathrm{BW}$（旧记号 $B_{op}$） | 工作点 $\omega$ 下有效访存带宽 | B/s |
 | $\mathrm{TPUT}$ | 实测吞吐 | tok/s |
 
 ### 2.2 JMS 定义
@@ -174,6 +176,8 @@ $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text
 其中 $\Delta t_{xfer}=T-N\bar t_{steady}$ 为兑换时间残差。三项均由轨迹观测得到，不预测触发时机（详见 §3.4）。
 
 **切换判据**：定义脉冲面积占比 $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$，当 $\pi>\pi_0$（建议 $\pi_0=0.05$，需按负载标定）时走 NL-JMS，否则走 L-JMS。$\pi_0$ 为经验阈值，文中给出的是建议值而非标定结果。
+>
+> **判据的已知局限（见 §7.5.2 实测）**：单一 $\pi$ 判据无法识别"脉冲小、兑换大"的负载——此类负载 $\pi<\pi_0$ 却被判为 L-JMS，但其兑换惩罚项可占总账大头（实测一例占 66.2%）。建议在判据中并列 $\Delta t_{xfer}/T$；在升级前，三项恒等式本身不依赖 L/NL 归类，始终成立。
 
 **退化一致性**：当 $\int M_{pulse}dt=0$ 且 $\Delta t_{xfer}=0$ 时，NL-JMS 严格塌回 L-JMS，二分不破坏统一性。
 
@@ -318,7 +322,7 @@ L 情形下这张图 alone 即足够。
 
 $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
 
-> **量纲核对**：访存受限支 $\mathrm{BW}/S(\omega)$ 的量纲为 (B/s)/(B/tok)=tok/s；算力受限支 $P_{peak}/C(\omega)$ 中 $C(\omega)$ 取**每 token 计算量**（FLOP/tok，标定表按 batch 给出后除以 batch 归一），量纲为 (FLOP/s)/(FLOP/tok)=tok/s。此前版本把带宽写成 $\mathrm{BW}\cdot B_{op}/S(\omega)$（$B_{op}$ 与 BW 同为带宽，重复相乘），量纲错乱，现予订正。
+> **量纲核对**：访存受限支 $\mathrm{BW}/S(\omega)$ 的量纲为 (B/s)/(B/tok)=tok/s；算力受限支 $P_{peak}/C(\omega)$ 中 $C(\omega)$ 取**每 token 计算量**（FLOP/tok，见下方标定表 $C$ 列已按 token 归一），量纲为 (FLOP/s)/(FLOP/tok)=tok/s。此前版本把带宽写成 $\mathrm{BW}\cdot B_{op}/S(\omega)$（$B_{op}$ 与 BW 同为带宽，重复相乘），量纲错乱，现予订正。
 
 - decode 小 batch 自动走访存支（旧常数 HCM 为其特例）；
 - prefill / 大 batch 自动切算力支；
@@ -326,11 +330,13 @@ $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\tex
 
 **S(ω)/C(ω) 标定表**（三种架构，可复算）：
 
-| 架构 | 访存字节 $S_w$ | KV 项 | 计算量 $C$ |
+| 架构 | 权重字节 $S_w$（每 token） | KV 项（每 token） | 计算量 $C$（每 token） |
 |---|---|---|---|
-| 稠密 | $2\cdot P_{params}$ | $2\cdot n_{kv}\cdot d_h\cdot L\cdot B\cdot b_{kv}$ | $2\cdot P_{params}\cdot B$ |
-| GQA | 同上 | $2\cdot n_{kv}\cdot d_h\cdot L\cdot B\cdot b_{kv}$（$n_{kv}<n_h$） | 同上 |
+| 稠密 | $2\cdot P_{params}$ | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$ | $2\cdot P_{params}$ |
+| GQA | 同上 | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$（$n_{kv}<n_h$） | 同上 |
 | MoE | $2\cdot P_{shared}+\frac{k}{E}\cdot 2\cdot P_{expert}$ | 同 GQA | 同比例缩放 |
+
+其中 $S(\omega)=S_w+\text{KV 项}$（B/tok）、$C(\omega)$（FLOP/tok）均为**每 token 口径**；原表的 KV 项与 $C$ 曾含 batch 因子 $B$，为使 $I=C/S$ 与 $P_{peak}/BW$ 同为 FLOP/B，此处统一按 token 归一（去掉 $B$）。
 
 MoE 按激活率 $k/E$ 缩放、GQA 按 $n_{kv}/n_h$ 缩放。**算术强度** $I=C/S$ 与硬件 $\frac{P_{peak}}{BW}$ 比较即 regime 判定——"取 min 两支"与"I 落哪侧"等价。
 
@@ -456,10 +462,10 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 仿真为**自验证**（用解析式验证基于解析式的定义），逻辑自洽但不构成实证。
 
-### 7.2 待验证：比较层与 NL-JMS（需真实数据）
+### 7.2 原定待验证项：比较层与 NL-JMS（后者已在 §7.5 实测，前者仍需跨硬件）
 
 - 比较层：HCM(ω) 曲面的 $\rho$ 偏差带标定、HUR 跨硬件归一化
-- NL-JMS：真实稀疏负载的脉冲剖面、三项分解比重
+- NL-JMS：真实稀疏负载的脉冲剖面、三项分解比重（**已于 §7.5.2 补做**，并意外发现 L/NL 判据不足）
 
 ### 7.3 判优反转的实证化设计（本版新增）
 
@@ -485,14 +491,14 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 性质/层 | 验证方式 | 状态 |
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
-| 性质 5（NL 三项分解） | 需真实脉冲数据 | ⏳ 待验证 |
+| 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证（§7.5.2；三项严格闭合） |
 | 性质 6（判优一致性） | 命题证明 | ✅ 已证明 |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证 |
 | 不确定度传播 | 解析推导 | ✅ 已给出 |
 
 ### 7.5 M5 实测：判优反转与 NL-JMS 三项分解（本版新增实证）
 
-前述 §7.1–§7.3 的成本层性质仅经解析式自验证，比较层与 NL-JMS 标注为"待验证"。本节在真实硬件上补齐这两项：在 Apple M5 MacBook Air（10 核 CPU / 16 GB 统一内存 / macOS arm64）上，用 **llama.cpp**（b13368，Metal 后端）实测，模型为 Apache 2.0 许可的 Qwen2.5-1.5B-Instruct。测量口径严格遵循 §6：$M(t)$ 经 `libproc.proc_pidinfo` 以 10 Hz 采样进程 RSS（统一内存架构下 RSS 即驻留内存），逐 token 时间戳经 SSE 流式端点采集，$\bar M=\int M dt/T$、$\bar t=T/N$、$\mathrm{JMS}=\int M dt/N$，每个工作点重复 3–6 次并按 §6.6 给出 95% 置信带。
+前述 §7.1–§7.3 的成本层性质仅经解析式自验证，比较层与 NL-JMS 曾标注为"待验证"。本节在真实硬件上补齐 NL-JMS（比较层因需跨硬件仍待验证）：在 Apple M5 MacBook Air（10 核 CPU / 16 GB 统一内存 / macOS arm64）上，用 **llama.cpp**（b13368，Metal 后端）实测，模型为 Apache 2.0 许可的 Qwen2.5-1.5B-Instruct。测量口径严格遵循 §6：$M(t)$ 经 `libproc.proc_pidinfo` 以 10 Hz 采样进程 RSS（统一内存架构下 RSS 即驻留内存），逐 token 时间戳经 SSE 流式端点采集，$\bar M=\int M dt/T$、$\bar t=T/N$、$\mathrm{JMS}=\int M dt/N$，每个工作点重复 3–6 次并按 §6.6 给出 95% 置信带。
 
 **关键合法性说明**：llama.cpp（MIT）与 Ollama（MIT）均为宽松许可，Qwen2.5 权重为 Apache 2.0，全套实验代码（附录 A）为 MIT——满足"可免费闭源商用、无需为代码付费"的约束。
 
@@ -528,7 +534,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **图 3** 实测工作点落在 $(\bar M,\bar t)$ 双轴图上的位置与等 JMS 双曲线。两方案的轨迹在图中穿越双曲线族，与图 1 的曲线交叉互为印证。
 
-#### 7.5.2 NL-JMS 三项分解：三项严格闭合，兑换惩罚占 66.2%
+#### 7.5.2 三项分解实证：严格闭合、兑换惩罚占 66.2%，并暴露 L/NL 判据的不足
 
 按 §2.3 的切换判据，用一次含冷启动、热请求与长 prefill 脉冲的真实请求序列采 $M(t)$（20 Hz），并按性质 5 做三项观测式分解。**分解严格遵守 §2.3 的退化一致性：三项之和恒等于直接积分 $\mathrm{JMS}=\frac{1}{N}\int M dt$**（脚本内置断言，闭合残差为 0）。取稳态基线 $M_0=\min_t M(t)$（权重常驻水平），脉冲项为 $\int\max(0,M-M_0)dt/N$，兑换时间残差按论文原始定义 $\Delta t_{xfer}=T-N\bar t_{steady}$ 计算：
 
@@ -541,7 +547,11 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 其中 $M_0=1.2551$ GB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
 
-**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GB·s 的脉冲时空。脉冲时空项本轮仅占 1.0%（小模型的 prefill 内存脉冲有限），说明"是否走 NL 分支"随负载而变，$\pi$ 判据（本轮 $\pi\approx0.010<\pi_0=0.05$，严格说本轮接近 L-JMS 边界）需按负载标定——这印证了 §9 把 $\pi_0$ 列为经验阈值的局限声明。需注意本实验的相位切换来自"驻留切换 + prefill 脉冲"子类（标准 llama.cpp 无 KV 逐出钩子），有损 KV 逐出/重算场景的三项分解仍需专门引擎验证。
+**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GB·s 的脉冲时空。
+
+> **实证暴露的判据不足（重要）**：本轮脉冲面积占比 $\pi=\int M_{pulse}dt/\int M dt=0.0354/3.4065\approx0.010<\pi_0=0.05$，按 §2.3 的单一 $\pi$ 判据应走 L-JMS；但兑换惩罚项却占总账的 66.2%。若真按判据切到 L-JMS（$\bar M\bar t$，不含兑换项），将系统性漏掉这 66.2% 的成本。这说明 **§2.3 仅用 $\pi$ 判 L/NL 是不充分的**：存在"脉冲小、兑换大"的负载（本轮即是一例），其成本结构是非线性的，却被 $\pi$ 误判为线性。修正方向是判据同时看脉冲与兑换残差，例如以 $\max(\pi,\ \Delta t_{xfer}/T)$ 与阈值比较（本轮 $\Delta t_{xfer}/T=1.796/2.686\approx0.67\gg0.05$，应判 NL）。这是实测对框架本身的反哺，作者据此建议把 §2.3 判据升级为双条件；在升级前，本节的分解按"L 为 NL 的特例、退化一致性保证三项恒等式成立"的最低假设呈现——**三项恒等式本身不依赖 L/NL 归类，始终成立**，这也是我们敢在 $\pi<\pi_0$ 时仍展示三项分解的理由。
+
+需注意本实验的相位切换来自"驻留切换 + prefill 脉冲"子类（标准 llama.cpp 无 KV 逐出钩子），有损 KV 逐出/重算场景的三项分解仍需专门引擎验证。
 
 > **勘误说明**：本版之前的分解曾给出稳态 0.029675 / 脉冲 0.005598 / 兑换 0.000235、合计 0.035508，相对直接积分 0.068522 存在 **−48.18% 偏差**——原因是三项定义不闭合（稳态段只按单 token 单价计、未覆盖 prefill 时段，兑换残差误用冷启动 prefill 差 2.9 ms 而非 $T-N\bar t_{steady}$，且脉冲基线与稳态基线不一致）。现已按论文定义重写并加入闭合断言，数据重跑修正。
 
@@ -641,13 +651,13 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 3. **跨代际比较剥离不彻底**：HUR 为"相对天花板的距离"而非"纯软件优劣"；$\rho$ 吸收了硬件适配差距，但跨代际时 $\rho$ 需重标，且"适配差异"与"架构效率差异"仍无法完全分离。
 
-4. **判据阈值 $\pi_0$ 为经验值**：建议 0.05，未经大规模标定；不同负载可能需不同阈值。
+4. **判据阈值 $\pi_0$ 为经验值且判据不充分**：建议 0.05，未经大规模标定；§7.5.2 实测发现存在"脉冲小、兑换大"的负载（$\pi\approx0.010<0.05$ 但兑换惩罚占 66.2%），被单一 $\pi$ 判据误判为 L-JMS，建议升级为同时看 $\pi$ 与 $\Delta t_{xfer}/T$ 的双条件。
 
 5. **NL-JMS 依赖事件级采样**：缺事件钩子时脉冲双向扭曲，三项分解失真。
 
 6. **有损稀疏须启用 Q**：成本层 JMS 单独使用会误判有损方案；Q 与压缩保真度的映射需标定。
 
-7. **仿真为自验证**：成本层性质用解析式验证，不构成实证；比较层与 NL-JMS 需真实数据。
+7. **仿真为自验证、实测范围有限**：成本层性质经解析式自验证，§7.5–§7.7 已在 M5 上补做真实实测（判优反转、三项分解、双引擎复现）；但比较层（跨硬件 HCM/HUR）与有损 KV 逐出型 NL-JMS 仍需专门实测。
 
 8. **短链路退化**：$L$ 较小时 JMS 的区分度下降，与单点指标趋同。
 
@@ -668,7 +678,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 主要贡献不在于首创"内存×时间"积，而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
-后续工作：大规模跨架构基准测量、比较层与 NL-JMS 的真实轨迹验证、判优反转的实测曲线、$Q$ 与压缩保真度映射标定、与能耗账本的联合度量，以及面向 Agent 长程规划的 JMS 优化目标。
+后续工作：**比较层的跨硬件实测**（HCM/HUR 归一化，§7.5 的单设备无法完成）、有损 KV 逐出型 NL-JMS 的真实轨迹验证、L/NL 判据升级为双条件（§7.5.2 的实测发现）、判优反转曲线的高重复置信带收窄、$Q$ 与压缩保真度映射标定、与能耗账本的联合度量，以及面向 Agent 长程规划的 JMS 优化目标。
 
 
 ---
@@ -2089,7 +2099,7 @@ finally:
 >
 > **Historical Version Note**: This edition is the complete manuscript after structural rearrangement. Compared with the previous edition: (a) items ④ and ⑤ have been added—the empirical experimental design for ranking reversal (§9.3) and JMS measurement uncertainty propagation (§7.4); (b) the entire text has been rearranged according to "definition → properties → diagnosis → framework → protocol → evidence → boundaries," eliminating interleaved sections; (c) §1.3 (reading guide) and a full-text structure diagram have been added to address the sense of being lost caused by the large number of sections.
 
-**Abstract** — The cost of long-chain LLM inference (long contexts, multi-turn agent loops, and long chains of thought in reasoning models) is jointly determined by memory footprint and execution duration, which are strongly coupled throughout the lifecycle of the kv-cache: keeping the cache resident raises GPU memory usage, while step-by-step recomputation or on-demand retrieval increases duration, giving rise to a this-for-that exchange relationship between the two. Existing measurement conventions each cover only one facet: peak GPU memory cannot see the exchange, latency-type metrics do not reveal memory, and resource–time products such as GB-seconds lack token-normalized cross-configuration comparability and long-chain ranking analysis. This paper takes the **Joule-Memory-Second (JMS)** as its central criterion and presents a framework for cost measurement, diagnosis, and hierarchical evaluation tailored to long-chain LLM inference. At the cost layer, ranking is performed via $\mathrm{JMS}=\bar M\cdot\bar t$ (average resident memory per token in GB × average latency per token in s/token) with two-axis attribution; to handle cases where sparse semantics (compression points/retrieval points) break the continuity approximation, JMS is split into **linear (L-JMS)** and **nonlinear (NL-JMS)** branches, with the latter's observational three-term decomposition of "steady segment + pulse + exchange penalty" characterizing the memory↔time↔quality exchange. At the comparison layer, a workload-parameterized Roofline dual upper-bound surface $\mathrm{HCM}(\omega)$ and a trajectory-integrated $\mathrm{HUR}$ enable like-for-like software comparison across hardware and quality scenarios, while the composite figure of merit HEM aggregates three orthogonal dimensions: hardware utilization, cost, and quality. This paper proves that JMS is nonequivalent to single-point metrics, admits ranking reversals, is decomposable, and can account for sparse exchanges; it further presents the measurement uncertainty propagation relation for JMS and a standardized measurement protocol. Simulations validate the cost-layer properties and cross-convention consistency. The contribution of this paper does not lie in pioneering the "memory × time" product—this idea already exists in precursors such as GB-seconds and EDP—but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
+**Abstract** — The cost of long-chain LLM inference (long contexts, multi-turn agent loops, and long chains of thought in reasoning models) is jointly determined by memory footprint and execution duration, which are strongly coupled throughout the lifecycle of the kv-cache: keeping the cache resident raises GPU memory usage, while step-by-step recomputation or on-demand retrieval increases duration, giving rise to a this-for-that exchange relationship between the two. Existing measurement conventions each cover only one facet: peak GPU memory cannot see the exchange, latency-type metrics do not reveal memory, and resource–time products such as GB-seconds lack token-normalized cross-configuration comparability and long-chain ranking analysis. This paper takes the **Joule-Memory-Second (JMS)** as its central criterion and presents a framework for cost measurement, diagnosis, and hierarchical evaluation tailored to long-chain LLM inference. At the cost layer, ranking is performed via $\mathrm{JMS}=\bar M\cdot\bar t$ (average resident memory per token in GB × average latency per token in s/token) with two-axis attribution; to handle cases where sparse semantics (compression points/retrieval points) break the continuity approximation, JMS is split into **linear (L-JMS)** and **nonlinear (NL-JMS)** branches, with the latter's observational three-term decomposition of "steady segment + pulse + exchange penalty" characterizing the memory↔time↔quality exchange. At the comparison layer, a workload-parameterized Roofline dual upper-bound surface $\mathrm{HCM}(\omega)$ and a trajectory-integrated $\mathrm{HUR}$ enable like-for-like software comparison across hardware and quality scenarios, while the composite figure of merit HEM aggregates three orthogonal dimensions: hardware utilization, cost, and quality. This paper proves that JMS is nonequivalent to single-point metrics, admits ranking reversals, is decomposable, and can account for sparse exchanges; it further presents the measurement uncertainty propagation relation for JMS and a standardized measurement protocol. Simulations validate the cost-layer properties and cross-convention consistency; real-hardware measurements (Apple M5, two independent engines llama.cpp and MLX LM) further replicate the ranking reversal and the three-term decomposition, and expose an insufficiency of the L/NL criterion for "small-pulse, large-exchange" workloads. The contribution of this paper does not lie in pioneering the "memory × time" product—this idea already exists in precursors such as GB-seconds and EDP—but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
 
 ---
 
@@ -2144,7 +2154,7 @@ This paper is organized into four layers, which readers may select according to 
 | $\bar M$ | average resident memory $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
 | $\bar t$ | average latency per token $=T/N$ | s/tok |
 | $S$ | bytes read per token for weights + KV | B/tok |
-| $B_{op}$ | effective memory bandwidth at operating point $\omega$ | B/s |
+| $\mathrm{BW}$ (formerly $B_{op}$) | effective memory bandwidth at operating point $\omega$ | B/s |
 | $\mathrm{TPUT}$ | measured throughput | tok/s |
 
 ### 2.2 Definition of JMS
@@ -2171,6 +2181,8 @@ $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text
 where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. All three terms are obtained from trajectory observation and do not predict trigger timing (see §3.4 for details).
 
 **Switching criterion**: Define the pulse-area fraction $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$; when $\pi>\pi_0$ (suggested $\pi_0=0.05$, requiring workload-specific calibration) use NL-JMS, otherwise use L-JMS. $\pi_0$ is an empirical threshold, and the value given in this paper is a suggestion rather than a calibrated result.
+>
+> **Known limitation of the criterion (see §7.5.2)**: the single-$\pi$ rule cannot identify "small-pulse, large-exchange" workloads—such cases have $\pi<\pi_0$ yet are classified as L-JMS while their exchange penalty dominates the ledger (66.2% in one measurement). Including $\Delta t_{xfer}/T$ in the criterion is recommended; until then, the three-term identity itself does not depend on the L/NL classification and always holds.
 
 **Degeneracy consistency**: When $\int M_{pulse}dt=0$ and $\Delta t_{xfer}=0$, NL-JMS collapses exactly back to L-JMS, so the dichotomy does not break unity.
 
@@ -2315,7 +2327,7 @@ Hardware capability is not a constant but a Roofline dual upper-bound surface th
 
 $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{memory-bound}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{compute-bound}}\Big)\quad[\mathrm{tok/s}]$$
 
-> **Dimensional check**: the memory-bound branch $\mathrm{BW}/S(\omega)$ has units (B/s)/(B/tok)=tok/s; in the compute-bound branch $P_{peak}/C(\omega)$, $C(\omega)$ denotes **per-token compute** (FLOP/tok; the table lists per-batch values, normalized by batch), giving (FLOP/s)/(FLOP/tok)=tok/s. Earlier versions wrote $\mathrm{BW}\cdot B_{op}/S(\omega)$ (with $B_{op}$ being bandwidth like BW, multiplied twice), which had a broken dimension; now corrected.
+> **Dimensional check**: the memory-bound branch $\mathrm{BW}/S(\omega)$ has units (B/s)/(B/tok)=tok/s; in the compute-bound branch $P_{peak}/C(\omega)$, $C(\omega)$ denotes **per-token compute** (FLOP/tok; the $C$ column of the table below is already token-normalized), giving (FLOP/s)/(FLOP/tok)=tok/s. Earlier versions wrote $\mathrm{BW}\cdot B_{op}/S(\omega)$ (with $B_{op}$ being bandwidth like BW, multiplied twice), which had a broken dimension; now corrected.
 
 - decode with small batch automatically takes the memory-bound branch (the old constant HCM is a special case);
 - prefill / large batch automatically switches to the compute-bound branch;
@@ -2323,11 +2335,13 @@ $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\tex
 
 **S(ω)/C(ω) calibration table** (three architectures, reproducible):
 
-| Architecture | Memory bytes $S_w$ | KV term | Computation $C$ |
+| Architecture | Weight bytes $S_w$ (per token) | KV term (per token) | Computation $C$ (per token) |
 |---|---|---|---|
-| Dense | $2\cdot P_{params}$ | $2\cdot n_{kv}\cdot d_h\cdot L\cdot B\cdot b_{kv}$ | $2\cdot P_{params}\cdot B$ |
-| GQA | Same as above | $2\cdot n_{kv}\cdot d_h\cdot L\cdot B\cdot b_{kv}$ ($n_{kv}<n_h$) | Same as above |
+| Dense | $2\cdot P_{params}$ | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$ | $2\cdot P_{params}$ |
+| GQA | Same as above | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$ ($n_{kv}<n_h$) | Same as above |
 | MoE | $2\cdot P_{shared}+\frac{k}{E}\cdot 2\cdot P_{expert}$ | Same as GQA | Scaled by the same ratio |
+
+where $S(\omega)=S_w+\text{KV term}$ (B/tok) and $C(\omega)$ (FLOP/tok) are both **per-token**; the KV term and $C$ originally carried a batch factor $B$, which is removed here so that $I=C/S$ and $P_{peak}/BW$ share the same units FLOP/B.
 
 MoE scales by the activation rate $k/E$, and GQA by $n_{kv}/n_h$. Comparing the **arithmetic intensity** $I=C/S$ with the hardware's $\frac{P_{peak}}{BW}$ gives the regime decision—"taking the min of the two branches" is equivalent to "which side $I$ falls on."
 
@@ -2453,7 +2467,7 @@ $M(t)$ trajectories are constructed with the analytic expression $m(t)$ to valid
 
 The simulation is **self-validation** (using analytic expressions to verify definitions based on analytic expressions); it is logically self-consistent but does not constitute empirical evidence.
 
-### 7.2 To Be Validated: The Comparison Layer and NL-JMS (Requires Real Data)
+### 7.2 Originally Pending: Comparison Layer and NL-JMS (the latter measured in §7.5, the former still needs cross-hardware data)
 
 - Comparison layer: calibration of the $\rho$ deviation band of the HCM(ω) surface, cross-hardware normalization of HUR
 - NL-JMS: pulse profiles of real sparse workloads, proportions of the three-term decomposition
@@ -2482,7 +2496,7 @@ The constructive proof of Property 2 only shows that reversals "exist," not that
 | Property/Layer | Validation Method | Status |
 |---|---|---|
 | Properties 1–4 | Simulation | ✅ Verified |
-| Property 5 (NL three-term decomposition) | Requires real pulse data | ⏳ To be verified |
+| Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated (§7.5.2; terms close exactly) |
 | Property 6 (ranking consistency) | Proposition proof | ✅ Proven |
 | Comparison layer (HCM/HUR/HEM) | Requires cross-hardware measurements | ⏳ To be verified |
 | Uncertainty propagation | Analytic derivation | ✅ Provided |
@@ -2638,13 +2652,13 @@ Thus ranking reversal and the growth-order behavior of JMS are replicated on two
 
 3. **Incomplete separation in cross-generation comparison**: HUR is "distance from the ceiling" rather than "pure software merit"; $\rho$ absorbs the hardware-adaptation gap, but $\rho$ must be recalibrated across generations, and "adaptation differences" still cannot be fully separated from "architecture-efficiency differences."
 
-4. **The criterion threshold $\pi_0$ is empirical**: 0.05 is suggested but not calibrated at scale; different workloads may require different thresholds.
+4. **The criterion threshold $\pi_0$ is empirical and the criterion is insufficient**: 0.05 is suggested but not calibrated at scale; §7.5.2 finds workloads with "small pulse, large exchange" ($\pi\approx0.010<0.05$ but exchange penalty 66.2%) misclassified as L-JMS by the single-$\pi$ rule; a dual criterion including $\Delta t_{xfer}/T$ is recommended.
 
 5. **NL-JMS depends on event-level sampling**: Without event hooks, pulses are distorted in both directions and the three-term decomposition becomes inaccurate.
 
 6. **Lossy sparsity requires enabling Q**: Using cost-layer JMS alone misjudges lossy schemes; the mapping between Q and compression fidelity requires calibration.
 
-7. **Simulation is self-validation**: Cost-layer properties are verified with analytic expressions and do not constitute empirical evidence; the comparison layer and NL-JMS require real data.
+7. **Simulation is self-validation; empirical scope is limited**: cost-layer properties were verified analytically, and §7.5–§7.7 add real measurements on the M5 (ranking reversal, three-term decomposition, two-engine replication); the comparison layer (cross-hardware HCM/HUR) and lossy KV-eviction NL-JMS still require dedicated measurements.
 
 8. **Short-chain degeneration**: For small $L$, JMS's discriminative power decreases and converges with single-point metrics.
 
@@ -2665,7 +2679,7 @@ This paper proves that JMS is nonequivalent to single-point metrics, admits rank
 
 The main contribution does not lie in pioneering the "memory × time" product, but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
 
-Future work: large-scale cross-architecture benchmark measurements, real-trajectory validation of the comparison layer and NL-JMS, measured curves of ranking reversal, calibration of the $Q$–compression-fidelity mapping, joint measurement with energy ledgers, and JMS optimization objectives for agent long-horizon planning.
+Future work: **cross-hardware measurement of the comparison layer** (HCM/HUR normalization, impossible on the single device of §7.5), real-trajectory validation of lossy KV-eviction NL-JMS, upgrading the L/NL criterion to a dual condition (the §7.5.2 finding), narrowing the confidence band of the ranking-reversal curve with more repeats, calibration of the $Q$–fidelity mapping, joint measurement with an energy ledger, and JMS as an optimization objective for long-horizon agent planning.
 
 
 ---
