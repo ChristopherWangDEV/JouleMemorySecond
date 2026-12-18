@@ -1,7 +1,7 @@
 # JMS
 
-[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](LICENSE)
-[![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-blue.svg)](LICENSE-code)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](LICENSE-doc)
+[![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-blue.svg)](LICENSE)
 # JMS 论文 · 交付包（中英合订 + 完整可复算代码）
 
 作者：ChristopherWangDev
@@ -15,8 +15,11 @@ JMS_Release/
 ├── JMS论文_中英合订版.md    # 中文全文 + 英文润色全文（单文件）
 ├── 图表预览.html              # 16 张图的可视化预览页
 ├── README.md                  # 本说明（含论文全文）
-├── LICENSE-APACHE-2.0.txt     # 代码许可证：Apache License 2.0 全文
-├── LICENSE-CC-BY-4.0.txt      # 论文/图表许可证：CC BY 4.0 声明
+├── LICENSE                    # 代码许可证：Apache License 2.0 全文（GitHub 标准名）
+├── LICENSE-doc                # 论文/图表许可证：CC BY 4.0 全文（GitHub 标准名）
+├── LICENSE-APACHE-2.0.txt     # 同 LICENSE 的副本（代码文件头按此名引用）
+├── LICENSE-CC-BY-4.0.txt      # CC BY 4.0 精简声明（署名示例与使用说明）
+├── NOTICE                     # Apache 2.0 要求的版权与第三方组件声明
 ├── NOTICE                     # Apache 2.0 要求的版权与第三方组件声明
 ├── jms_check_review.py        # 第三方技术复核脚本（离线复算，仅标准库）
 ├── .gitignore
@@ -75,7 +78,7 @@ Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单
 
 **红线复核结论**：Apache 2.0 与 CC BY 4.0 均为宽松许可，允许免费闭源商用、无 GPL 类传染性、无需为代码付费；符合"免费闭源商用收费"约束。Apache 2.0 额外提供**明示专利授权**（第 3 条），对商用更友好。全部代码文件已加 `SPDX-License-Identifier: Apache-2.0` 头，`NOTICE` 与许可证全文随包分发。未使用任何 GPL/传染性或付费组件。
 
-完整文本见 `LICENSE-APACHE-2.0.txt`、`LICENSE-CC-BY-4.0.txt`、`NOTICE`。
+完整文本见 `LICENSE`（Apache 2.0 全文，GitHub 标准名）、`LICENSE-doc`（CC BY 4.0 全文，GitHub 标准名）、`NOTICE`。`LICENSE-APACHE-2.0.txt` 与 `LICENSE` 内容相同（代码文件头按此名引用），`LICENSE-CC-BY-4.0.txt` 是 CC BY 4.0 的精简声明（含署名示例），二者与标准名文件互补。
 
 ### 代码 import 依赖的协议盘点（逐一核实）
 
