@@ -122,6 +122,8 @@ git push -u origin main
 
 ---
 
+---
+
 # 附：论文全文（中英合订）
 
 > 以下为本项目论文全文，中文版在前、英文润色版在后。为便于 GitHub 直接阅读，全文内嵌于本 README；同一内容另见 `JMS论文_中英合订版.md`。图表位于 `figures/`。
@@ -208,6 +210,9 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 
 **"焦耳"的含义**：命名取"资源-时间积"之意，与能源领域的焦耳同理——**内存是资源、时间是持续时间，二者之积给出一次推理的"资源占用×持续时间"总账**。与焦耳的对应关系为类比而非等价：焦耳是功率对时间的积分，JMS 是内存占用对时间的积分再按 token 归一。
 
+> **泛函视角（数学定位）**：在窗口 $[0,T]$ 与输出 $N$ 固定时，$\mathrm{JMS}[M]=\frac{1}{N}\int_0^T M(t)dt$ 是轨迹 $M(t)$ 上的**有界线性泛函**：线性来自积分的线性性，有界性为 $|\mathrm{JMS}[M]|\le\frac{T}{N}\|M\|_\infty$（$L^\infty$ 上算子范数 $T/N$）。其核 $\ker(\mathrm{JMS})=\{M:\int M dt=0\}$ 是无限维的，故它把无限维轨迹空间压缩到一维商空间 $C[0,T]/\ker\cong\mathbb{R}$。**这不是缺陷而是标量指标的共性**：峰值是 $L^\infty$ 泛函、$\bar t$ 是时间泛函，任何单一数字都做同样的压缩。有界线性带来连续性、稳定性与良好统计性质（§6.6 的不确定度传播即基于此）；而一维压缩必然丢失"同积分、不同形状"的信息——这正是本文另设诊断层（§4）与 L/NL 分解（§2.3）的理由。**JMS 不声称捕捉 $M(t)$ 的全部信息，只声称在给定偏好下提供一个稳定、可复算的判优标量。**
+
+
 ### 2.3 L-JMS / NL-JMS 二分
 
 按 $M(t)$ 是否近似连续，JMS 分两支：
@@ -244,7 +249,7 @@ JMS 与其任一因子均非单调等价。构造两方案 A、B：
 
 按平均驻留内存 $\bar M$ 判优 A 劣于 B（40 > 25），按单 token 时延 $\bar t$ 判优 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；JMS 给出唯一判优：B 的总账更差（1.20 > 1.00）。此处两因子均取轨迹均值（非峰值）：**峰值只是单点、不参与 JMS 定义**，这正是性质 2 要说明的——任何单点（含峰值）都不能替代二维总账。
 
-**判优反转**：存在 $(\bar M,\bar t)$ 组合使单点指标排序与 JMS 排序相反。这是 JMS 不可替代性的核心证据——**任何单点指标都无法完整替代二维总账**。实证化设计见 §7.3。
+**判优反转**：存在 $(\bar M,\bar t)$ 组合使单点指标排序与 JMS 排序相反。这是 JMS 不可替代性的核心证据——**任何单点指标都无法完整替代二维总账**。需按 §4.1 的多目标视角理解：这里的「反转」是**等权乘积标量化总序的变号**，不是 Pareto 支配关系的反转（不可比点之间本无支配）。实证化设计见 §7.3。
 
 ### 性质 3（增长阶区分：总量口径 vs 每 token 口径）
 
@@ -303,6 +308,9 @@ $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 | 左上/右下 | 单因子偏差 | 针对单因子优化 |
 
 L 情形下这张图 alone 即足够。
+
+> **多目标视角：Pareto 偏序与标量化的分工（重要）**：降低 $\bar M$ 与降低 $\bar t$ 是**两个目标**，天然构成双目标优化；在 $(\bar M,\bar t)$ 平面上，支配关系（ $\bar M_A\le\bar M_B$ **且** $\bar t_A\le\bar t_B$，且至少一严格）只是一个**偏序**——大量方案对互相**不可比**，没有天然总序。本文 §7.5.1 的 5 个实测工作点恰是全部不可比（$KV\_F16$ 内存高而时延低、$KV\_Q8\_0$ 反之），谁也不支配谁。**JMS 的作用正是给这个偏序集合注入一个偏好、导出可操作的总序**：$\mathrm{JMS}=\bar M\cdot\bar t$ 等价于等权 Cobb–Douglas 式标量化（ $\log\mathrm{JMS}=\log\bar M+\log\bar t$ ），隐含"内存与时延按相对比例等比兑换"的偏好；等 JMS 双曲线就是该偏好的**无差异曲线**，图上穿越双曲线的点即"不可比点被该偏好强行排序"的几何图像。因此本文所称"判优反转"的准确含义是**标量化总序随工作点变号**，而非 Pareto 支配关系的反转（后者在这些点上从未成立）。**偏好是可更换的**（加权和、$\varepsilon$-约束、不同指数），换偏好结论可能变——这是必须显式声明的价值判断，不是客观真理；§9 将其列为局限。诊断层（本节双轴图 + §4.2 堆叠图）保留偏序视角、不强行排序，与 JMS 的标量化判优互补：前者诚实呈现"不可比"，后者给出"在某偏好下选谁"。
+
 
 ### 4.2 NL-JMS 诊断：双轴图 + 堆叠分解图 + 脉冲剖面
 
@@ -573,6 +581,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 **观测到的三条证据**：
 
 1. **单点指标全程冲突（判优反转的结构性证据）**：在全部 5 个工作点上，按 $\bar M$ 判优恒为 $KV\_Q8\_0$ 更优（内存更低），按 $\bar t$ 判优恒为 $KV\_F16$ 更优（时延更低）。两个单点指标给出**完全相反**的排序——这正是性质 2 断言的"任何单点指标都无法替代二维总账"的真实复现，且冲突是结构性的、不依赖噪声。
+
+   > **Pareto 判读**：按 §4.1 的多目标视角，这 5 个工作点上两方案**全部 Pareto 不可比**（$KV\_F16$ 内存高却时延低、$KV\_Q8\_0$ 反之，谁也不支配谁）——不存在客观的总序。JMS 是注入等权乘积偏好后导出的总序，其随 $L$ 变号即本文所称「判优反转」；这不是支配关系反转，而是**偏好标量化下的选择翻转**。若换用其他偏好（如加权和），翻转点可能移动。
 2. **JMS 给出唯一排序且发生反转**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GB）、同时量化时延惩罚被摊薄（0.87→0.09 ms/tok），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，实测是随 $L$ 递减的——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
 3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"是稳健的定性结论；就 JMS 而言，我们只能说"样本均值差在 3072 与 4096 两个标称点之间变号"（Δ×1000 从 +0.527 变为 −0.180），这是样本层面的观察，不是总体反转的统计推断；交叉点位置在 95% 置信水平下不可精确断言**。若要推断总体反转，须随机交错运行两方案、保留配对记录并检验精度×长度的交互作用。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
 
@@ -716,6 +726,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 9. **不评质量（成本层）**：JMS 成本层不含质量维度，质量比较须走比较层 Q。
 
 10. **测量实现的工程近似（技术复核披露）**：本次实测脚本有三处须如实说明的近似——(a) prompt 按字符模式拼接，未保存引擎报告的实际输入/输出 token 数，输出计数取 SSE 非空文本块数，与引擎真实 token 计数可能有偏差；(b) NL 实验的请求以 `stream=False` 调用，逐 token 时间戳来自请求级 timings 而不是每个 token 的到达事件，配合 20 Hz RSS 轮询，无法定位短时内存事件的精确起止点；(c) 请求间插入固定 0.3 s 等待，完整采样窗口包含服务等待时间，若要度量请求执行期须按 marks 与 wall_s 裁剪（边界插值）并补存同源时间戳。这些近似不影响三项恒等式（积分恒等式对任何采样轨迹成立），但限制了对"脉冲起止时刻"和"短时兑换事件"的精确归因；标准化协议（§6.5）应补记请求首末时间戳与引擎侧 token 计数。
+
+11. **标量化偏好与偏序损失（数学定位）**：JMS 在 $(N,T)$ 固定时是 $M(t)$ 的有界线性泛函（§2.2），把无限维轨迹压成一维；作为判据，它是双目标 $(\bar M,\bar t)$ 的**等权乘积标量化**（§4.1），隐含内存与时延等比兑换的偏好。实测工作点全部 Pareto 不可比（§7.5.1），不存在客观总序；JMS 的总序依赖该偏好，**换偏好（加权和、$\varepsilon$-约束、不同指数）结论可能变**，本文未做偏好敏感性分析。诊断层（§4）保留偏序视角供读者自行判断，但"判优反转"须理解为标量化下的选择翻转，而非支配关系反转。**一个度量拥有良好的数学性质，并不自动赋予它决策上的最优性**：有界线性、量纲闭合使 JMS 成为稳定可复算的尺子，但"哪种偏好是对的"是度量之外的价值判断。作者不声称 JMS 是唯一正确的偏好，只声称它在资源账本语义下稳定、可复算、且比单点指标更少误判。
 
 ---
 
@@ -2283,6 +2295,9 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 
 **The meaning of "Joule"**: The name is chosen in the sense of a "resource–time product," analogous to the joule in energy—**memory is the resource, time is the duration, and their product gives the "resource occupancy × duration" ledger for one inference**. The correspondence with the joule is an analogy rather than an equivalence: a joule is the integral of power over time, whereas JMS is the integral of memory occupancy over time, further normalized by tokens.
 
+> **Functional-analytic view (mathematical position)**: with the window $[0,T]$ and output $N$ fixed, $\mathrm{JMS}[M]=\frac{1}{N}\int_0^T M(t)dt$ is a **bounded linear functional** on the trajectory $M(t)$: linearity follows from the integral, boundedness is $|\mathrm{JMS}[M]|\le\frac{T}{N}\|M\|_\infty$ (operator norm $T/N$ on $L^\infty$). Its kernel $\ker(\mathrm{JMS})=\{M:\int M dt=0\}$ is infinite-dimensional, so it compresses the infinite-dimensional trajectory space to the one-dimensional quotient $C[0,T]/\ker\cong\mathbb{R}$. **This is not a defect but the common fate of scalar metrics**: the peak is an $L^\infty$ functional and $\bar t$ a temporal functional—any single number performs the same compression. Bounded linearity brings continuity, stability, and good statistical behavior (§6.6's uncertainty propagation rests on it), while one-dimensional compression necessarily discards "equal-integral, different-shape" information—precisely why this paper adds a diagnostic layer (§4) and the L/NL decomposition (§2.3). **JMS does not claim to capture all of $M(t)$; it claims to give a stable, reproducible ranking scalar under a stated preference.**
+
+
 ### 2.3 The L-JMS / NL-JMS Dichotomy
 
 Depending on whether $M(t)$ is approximately continuous, JMS splits into two branches:
@@ -2319,7 +2334,7 @@ JMS is not monotonically equivalent to any of its factors. Consider two schemes 
 
 By average resident memory $\bar M$, A is worse than B (40 > 25), while by per-token latency $\bar t$, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a unique ranking: B has the worse ledger (1.20 > 1.00). Both factors are trajectory means (not peaks): **the peak is a single point and does not enter the JMS definition**, which is exactly what Property 2 asserts—no single point (peak included) can replace the two-dimensional ledger.
 
-**Ranking reversal**: There exist $(\bar M,\bar t)$ combinations for which single-point metric rankings are opposite to the JMS ranking. This is the core evidence of JMS's irreplaceability—**no single-point metric can fully substitute for the two-dimensional ledger**. See §7.3 for the empirical design.
+**Ranking reversal**: There exist $(\bar M,\bar t)$ combinations for which single-point metric rankings are opposite to the JMS ranking. This is the core evidence of JMS's irreplaceability—**no single-point metric can fully substitute for the two-dimensional ledger**. Under the multi-objective view of §4.1: this "reversal" is a **sign change of the equal-weight product-scalarized total order**, not a reversal of Pareto dominance (incomparable points have no dominance to reverse). See §7.3 for the empirical design.
 
 ### Property 3 (Distinction in Growth Order: Aggregate Convention vs Per-Token Convention)
 
@@ -2378,6 +2393,9 @@ The horizontal axis is $\bar M$ (GB, average resident memory), the vertical axis
 | Upper-left/lower-right | Single-factor deviation | Optimize toward the single factor |
 
 In the L case, this plot alone suffices.
+
+> **Multi-objective view: Pareto partial order vs. scalarization (important)**: reducing $\bar M$ and reducing $\bar t$ are **two objectives**, forming a bi-objective problem; in the $(\bar M,\bar t)$ plane, dominance ( $\bar M_A\le\bar M_B$ **and** $\bar t_A\le\bar t_B$, with one strict) is only a **partial order**—many pairs are **incomparable**, with no natural total order. The five measured operating points of §7.5.1 are in fact all pairwise incomparable ($KV\_F16$ higher memory but lower latency, $KV\_Q8\_0$ the reverse); neither dominates the other. **The role of JMS is to inject a preference into this partial order and derive an actionable total order**: $\mathrm{JMS}=\bar M\cdot\bar t$ is an equal-weight Cobb–Douglas scalarization ( $\log\mathrm{JMS}=\log\bar M+\log\bar t$ ), encoding a preference for equal-rate relative exchange between memory and latency; iso-JMS hyperbolas are its **indifference curves**, and points crossing them are geometrically "incomparable points forcibly ordered by this preference." Hence the "ranking reversal" in this paper means precisely a **sign change of the scalarized total order across operating points**, not a reversal of Pareto dominance (which never held at these points). **Preferences are replaceable** (weighted sums, $\varepsilon$-constraints, different exponents) and conclusions may change with them—this is a value judgment that must be declared, not an objective truth; §9 lists it as a limitation. The diagnostic layer (this plot plus §4.2 stacked plots) retains the partial-order view without forcing a ranking, complementing JMS's scalarized choice: the former honestly shows "incomparable," the latter answers "which to pick under a given preference."
+
 
 ### 4.2 NL-JMS Diagnosis: Two-Axis Plot + Stacked Decomposition Plot + Pulse Profile
 
@@ -2648,6 +2666,8 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 **Three observed lines of evidence**:
 
 1. **Single-point metrics conflict throughout (structural evidence of ranking reversal)**: At all five operating points, ranking by $\bar M$ always favors $KV\_Q8\_0$ (lower memory), while ranking by $\bar t$ always favors $KV\_F16$ (lower latency). The two single-point metrics give **completely opposite** orderings—this is a real replication of Property 2's assertion that "no single-point metric can substitute for the two-dimensional ledger," and the conflict is structural, not noise-dependent.
+
+   > **Pareto reading**: under §4.1's multi-objective view, all five operating points are **pairwise Pareto-incomparable** ($KV\_F16$ higher memory but lower latency; $KV\_Q8\_0$ the reverse; neither dominates)—there is no objective total order. JMS is the total order derived after injecting the equal-weight product preference; its sign change with $L$ is what this paper calls "ranking reversal"—not a dominance reversal but a **preference-scalarized choice flip**. Under other preferences (e.g., weighted sums) the flip point may move.
 2. **JMS gives a unique ranking and a reversal**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GB) while the quantization latency penalty is amortized away (0.87→0.09 ms/tok), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant"—it decreases with $L$; the reversal is jointly driven by "widening memory gap + shrinking latency penalty."
 3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" is a robust qualitative conclusion; regarding JMS we can only state that "the sample mean difference changes sign between the two nominal points 3072 and 4096" (Δ×1000 from +0.527 to −0.180)—a sample-level observation, not a statistical inference of a population reversal; the crossing point cannot be precisely asserted at the 95% level**. Inferring a population reversal would require interleaved runs, paired records, and a test of the precision×length interaction. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
 
@@ -2787,6 +2807,8 @@ Thus **the growth-order behavior of JMS (monotonic increase with context length)
 9. **No quality assessment (cost layer)**: The cost-layer JMS contains no quality dimension; quality comparison must go through the comparison layer's Q.
 
 10. **Engineering approximations in the measurement implementation (disclosed after technical review)**: three approximations must be stated honestly—(a) prompts are assembled from character patterns and the engine-reported input/output token counts are not saved; the output count is the number of non-empty SSE text chunks, which may differ from the engine's true token count; (b) the NL experiment calls requests with `stream=False`, so per-token timestamps come from request-level timings rather than per-token arrival events; together with 20 Hz RSS polling this cannot locate the exact onset/offset of short memory events; (c) a fixed 0.3 s wait is inserted between requests, so the full sampling window includes service idle time; measuring request-execution time alone would require clipping by marks and wall_s (with boundary interpolation) and saving same-source timestamps. These approximations do not affect the three-term identity (the integral identity holds for any sampled trajectory) but limit precise attribution of pulse onsets and short exchange events; the standard protocol (§6.5) should record request start/end timestamps and engine-side token counts.
+
+11. **Scalarization preference and partial-order loss (mathematical position)**: with $(N,T)$ fixed, JMS is a bounded linear functional of $M(t)$ (§2.2), compressing an infinite-dimensional trajectory into one dimension; as a criterion it is an **equal-weight product scalarization** of the bi-objective $(\bar M,\bar t)$ (§4.1), encoding equal-rate exchange between memory and latency. The measured operating points are all Pareto-incomparable (§7.5.1), so no objective total order exists; JMS's total order depends on this preference, **and conclusions may change under other preferences (weighted sums, $\varepsilon$-constraints, different exponents)**—no preference-sensitivity analysis is provided. The diagnostic layer (§4) retains the partial-order view, but "ranking reversal" must be read as a preference-scalarized choice flip, not a dominance reversal. **A metric possessing good mathematical properties does not automatically confer decision optimality on it**—bounded linearity and dimensional closure make JMS a stable, reproducible yardstick, but which preference is "right" is a value judgment outside the metric itself. The authors do not claim JMS is the uniquely correct preference, only that under a resource-ledger semantics it is stable, reproducible, and less prone to misjudgment than single-point metrics.
 
 ---
 
