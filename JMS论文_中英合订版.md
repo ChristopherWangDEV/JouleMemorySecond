@@ -4,7 +4,8 @@
 
 > **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
 
-> **版本说明（v3 实证增强版）**：本版在结构重排版基础上新增真实硬件实证——§7.5（M5 上 llama.cpp 判优反转与 NL-JMS 三项分解实测）、§7.6（多组独立配置交叉验证）、§7.7（Apple MLX LM 独立引擎交叉验证）、附录 A（全部测量/实验/绘图代码，Apache 2.0 许可）。配套 16 张中英双语图表见 `figures/`。
+> **版本说明（v3.1 工程复核版）**：本版在 v3 基础上补三处工程复核缺口——①峰值口径与积分口径的辨析（$M_{peak}\cdot\bar t$ 是上界代理而非 JMS）、②memory–time 积分的两种分母语义区分（$JMS_{KV}$ 按 token 归一 vs $\eta$ 按容量-时间归一）、③样本级采样升级协议（双通道/事件注入/分辨率判据/同源时间），把「事件级采样」从原则落成可执行步骤。正文与结论不变，许可不变。
+> **历史版本说明（v3 实证增强版）**：该版在结构重排版基础上新增真实硬件实证——§7.5（M5 上 llama.cpp 判优反转与 NL-JMS 三项分解实测）、§7.6（多组独立配置交叉验证）、§7.7（Apple MLX LM 独立引擎交叉验证）、附录 A（全部测量/实验/绘图代码，Apache 2.0 许可）。配套 16 张中英双语图表见 `figures/`。
 >
 > **历史版本说明**：本版为结构重排后的完整稿。相比前版：(a) 补齐 ④⑤——判优反转的实证化实验设计（§9.3）与 JMS 测量不确定度传播（§7.4）；(b) 全文按"定义 → 性质 → 诊断 → 框架 → 协议 → 证据 → 边界"重排，消除章节交错；(c) 新增 §1.3 阅读导引与全文结构图，解决章节过多导致的迷失感。
 
@@ -78,6 +79,10 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 **量纲闭合**：$\bar M=\frac{1}{T}\int_0^T M(t)dt$ 为平均驻留内存（GB），$\bar t=\frac{T}{N}$ 为单 token 平均时延（s/tok），二者相乘得 $[\mathrm{GB}]\cdot[\mathrm{s/tok}]=[\mathrm{GB\cdot s/tok}]$。等价于 $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$——即"整条链路的内存-时间积分按生成 token 数归一"，语义为**平均每生成一个 token 所占用（并持续持有）的内存-时间量**。
 
 > **单位说明**：本文采用 $\mathrm{GB\cdot s/tok}$（每 token 内存-秒），不采用 $\mathrm{GB\cdot s/tok^2}$。后者源于把 $\bar M$ 误写作 GB/tok 再与 s/tok 相乘，但 $\bar M$ 是时间平均的驻留内存（GB），本身不含 token 维度，仅 $\bar t$ 含 token 归一。$\mathrm{GB\cdot s/tok^2}$ 会引入"token 平方"这一物理意义不明的量纲，故不取。
+
+> **与"峰值×单 token 时延"口径的辨析（工程复核补充）**：常见的简化记法 $M_{\text{peak}}\cdot\bar t$（峰值驻留内存 × 单 token 时延）**不是** JMS，而是它的一个上界代理。由 $\bar M=\frac{1}{T}\int_0^T M(t)dt\le M_{\text{peak}}$ 知该代理恒不小于真值；当 $M(t)$ 近似恒定（L-JMS 常驻场景）二者接近，而当轨迹存在压缩点/读取脉冲（NL-JMS）时，峰值会同时高估常驻段、漏记脉冲的时空与兑换惩罚，偏差方向不确定。因此**跨平台/跨配置判优必须用 $\frac{1}{N}\int M(t)dt$，不得用峰值代理替代**；峰值只保留作显存容量硬约束（§5.2）的判据。这一区分是后续把 JMS 接入推理引擎实践时的前提——引擎侧的"峰值 RSS × 秒/token"读数只能当粗略参照，不能当 JMS 报出。
+
+> **两种分母的语义区分（工程复核补充）**：memory–time 积分按不同量归一，得到两个用途不同的量，不可混用。$JMS_{KV}=\frac{\int M_{KV}(t)dt}{N}$ 的分母是生成 token 数 $N$，语义是**每 token 摊到的 KV 内存-时间**，用于成本判优（本文核心）。另一记法 $\eta=\frac{\int M_{KV}(t)dt}{C\,T}$ 的分母是 KV 容量上限 $C$ 与窗口时长 $T$ 之积，语义是**容量-时间的占用份额**（$0<\eta\le1$），属利用率口径，对应本文 §5.4.3 的 HUR 家族而非成本层。二者分子相同、分母不同：前者按产出归一、回答"每 token 花了多少"，后者按容量归一、回答"占了多少可用额度"。当比较对象产出 token 数相同且容量上限相同时两序一致；只要 $N$ 或 $C$ 不同，纯用其中一个都会引入口径偏差——判优走 JMS，利用率诊断走 $\eta$/HUR，须显式标注所用分母。
 
 **"焦耳"的含义**：命名取"资源-时间积"之意，与能源领域的焦耳同理——**内存是资源、时间是持续时间，二者之积给出一次推理的"资源占用×持续时间"总账**。与焦耳的对应关系为类比而非等价：焦耳是功率对时间的积分，JMS 是内存占用对时间的积分再按 token 归一。
 
@@ -326,6 +331,8 @@ $\mathrm{JMS}_{ref}$ 为常数，故 $\mathrm{HEM}$ 关于 $\mathrm{JMS}$ 严格
 | 脉冲（NL-JMS） | **事件级**（压缩/读取钩子） | 粗粒度同时高估压缩节省、低估读取峰值，双向扭曲 |
 
 **关键**：NL-JMS 的归因准确性完全依赖事件级采样；缺此则 JMS 数值不可信。
+
+**采样升级方案（工程复核补充）**：针对 §9.10 披露的 20 Hz RSS 轮询局限，把"事件级采样"从原则落成可执行协议——(1) **双通道**：保留 10–20 Hz 的 RSS 轮询作基线与稳态估计，另开事件通道记录 KV 分配/释放、压缩点、读取点、模型换入换出四类钩子的时间戳与前后驻留量；(2) **事件注入**：钩子不可得时（第三方引擎无插桩接口），在请求侧用 marks 与 wall_s 裁剪窗口并边界插值，且必须在报告中标为"事件未分辨"，不得声称脉冲起止时刻；(3) **分辨率判据**：令最短关注脉冲宽度 $w_{\min}$，要求 $\Delta t\le w_{\min}/2$ 或由事件钩子直接捕获，否则 §6.2 的梯形积分对跳变不成立；(4) **同源时间**：RSS 样本、token 到达、事件钩子三者使用同一单调时钟，避免对不齐造成虚假兑换。满足 (1)(3)(4) 时 NL-JMS 三项分解可作判优依据；仅满足基线轮询时只能报 L-JMS total 与"脉冲未分辨"标记。本版实测数据未全满足该协议（见 §9.10），故相关结论按"定性稳健、数值带偏差带"解读。
 
 ### 6.2 采样分辨率与双线性界
 
@@ -2095,7 +2102,8 @@ finally:
 
 > **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
 
-> **Version Note (v3, empirically enhanced edition)**: This edition adds real-hardware empirical results on top of the structurally rearranged layout—§7.5 (measured ranking reversal and three-term NL-JMS decomposition with llama.cpp on the M5), §7.6 (cross-validation across multiple independent configurations), §7.7 (independent-engine cross-validation with Apple MLX LM), and Appendix A (all measurement, experimentation, and plotting code, Apache 2.0 licensed). The 16 accompanying bilingual (Chinese–English) figures are in `figures/`.
+> **Version Note (v3.1, engineering-review edition)**: this edition adds three engineering-review gap fixes to v3—(i) the distinction between the peak proxy $M_{peak}\cdot\bar t$ and the integral definition of JMS, (ii) the semantics of the two denominators for a memory–time integral ($JMS_{KV}$ normalized by tokens vs $\eta$ normalized by capacity-time), and (iii) a sample-level sampling upgrade protocol (dual channel / event injection / resolution criterion / single clock source), turning event-level sampling from a principle into executable steps. Main text and conclusions are unchanged; licensing is unchanged.
+> **Historical Version Note (v3, empirically enhanced edition)**: that edition added real-hardware empirical results on top of the structurally rearranged layout—§7.5 (measured ranking reversal and three-term NL-JMS decomposition with llama.cpp on the M5), §7.6 (cross-validation across multiple independent configurations), §7.7 (independent-engine cross-validation with Apple MLX LM), and Appendix A (all measurement, experimentation, and plotting code, Apache 2.0 licensed). The 16 accompanying bilingual (Chinese–English) figures are in `figures/`.
 >
 > **Historical Version Note**: This edition is the complete manuscript after structural rearrangement. Compared with the previous edition: (a) items ④ and ⑤ have been added—the empirical experimental design for ranking reversal (§9.3) and JMS measurement uncertainty propagation (§7.4); (b) the entire text has been rearranged according to "definition → properties → diagnosis → framework → protocol → evidence → boundaries," eliminating interleaved sections; (c) §1.3 (reading guide) and a full-text structure diagram have been added to address the sense of being lost caused by the large number of sections.
 
@@ -2169,6 +2177,10 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 **Dimensional closure**: $\bar M=\frac{1}{T}\int_0^T M(t)dt$ is the average resident memory (GB), and $\bar t=\frac{T}{N}$ is the average latency per token (s/tok); their product gives $[\mathrm{GB}]\cdot[\mathrm{s/tok}]=[\mathrm{GB\cdot s/tok}]$. This is equivalent to $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$—that is, "the memory–time integral over the entire chain normalized by the number of generated tokens," semantically meaning **the amount of memory–time occupied (and continuously held) per generated token, on average**.
 
 > **Note on units**: This paper adopts $\mathrm{GB\cdot s/tok}$ (memory-seconds per token) and not $\mathrm{GB\cdot s/tok^2}$. The latter arises from mistakenly writing $\bar M$ as GB/tok and then multiplying by s/tok, but $\bar M$ is the time-averaged resident memory (GB) and contains no token dimension in itself; only $\bar t$ carries the token normalization. $\mathrm{GB\cdot s/tok^2}$ would introduce the ill-defined dimension of "token squared," so it is not adopted.
+
+> **Distinction from the peak-times-latency proxy (engineering-review addendum)**: the common shorthand $M_{\text{peak}}\cdot\bar t$ (peak resident memory × average latency per token) is **not** JMS but an upper-bound proxy for it. Since $\bar M=\frac{1}{T}\int_0^T M(t)dt\le M_{\text{peak}}$, this proxy is never below the true value; the two nearly coincide when $M(t)$ is roughly constant (resident L-JMS), but with compression points or retrieval pulses (NL-JMS) the peak simultaneously overstates the resident segment and misses the pulse memory-time and exchange penalty, so the bias direction is undetermined. **Cross-platform/cross-configuration ranking must use $\frac{1}{N}\int M(t)dt$ and must not substitute the peak proxy**; peak memory is retained only as the hard capacity constraint (§5.2). This distinction is a prerequisite for bringing JMS into inference-engine practice: an engine-side "peak RSS × s/token" reading is a coarse reference, not a JMS figure.
+
+> **Two denominators, two semantics (engineering-review addendum)**: the same memory–time integral normalized by different quantities yields two distinct measures that must not be conflated. $JMS_{KV}=\frac{\int M_{KV}(t)dt}{N}$ divides by the generated token count $N$: it is **KV memory-time per token** and serves cost ranking (the core of this paper). The alternative $\eta=\frac{\int M_{KV}(t)dt}{C\,T}$ divides by the KV capacity ceiling $C$ times the window duration $T$: it is the **fraction of capacity-time occupied** ($0<\eta\le1$), a utilization measure belonging to the HUR family of §5.4.3 rather than the cost layer. Same numerator, different denominators: the former normalizes by output and answers "how much per token," the latter normalizes by capacity and answers "what share of the available budget." The two induce the same order only when token counts and capacity ceilings are equal; whenever $N$ or $C$ differs, using either alone introduces a normalization bias—use JMS for ranking, $\eta$/HUR for utilization diagnosis, and state the denominator explicitly.
 
 **The meaning of "Joule"**: The name is chosen in the sense of a "resource–time product," analogous to the joule in energy—**memory is the resource, time is the duration, and their product gives the "resource occupancy × duration" ledger for one inference**. The correspondence with the joule is an analogy rather than an equivalence: a joule is the integral of power over time, whereas JMS is the integral of memory occupancy over time, further normalized by tokens.
 
@@ -2417,6 +2429,8 @@ The two are **parallel** comparison methods, not a primary/secondary or optional
 | Pulsed (NL-JMS) | **Event-level** (compression/retrieval hooks) | Coarse granularity simultaneously overestimates compression savings and underestimates retrieval peaks—a two-way distortion |
 
 **Key point**: The attribution accuracy of NL-JMS depends entirely on event-level sampling; without it, JMS values are not trustworthy.
+
+**Sampling upgrade protocol (engineering-review addendum)**: to address the 20 Hz RSS polling limitation disclosed in §9.10, "event-level sampling" is promoted from a principle to an executable protocol—(1) **dual channel**: keep 10–20 Hz RSS polling for baseline and steady-state estimation, plus an event channel recording timestamps and before/after residency for four hook types: KV allocation/free, compression points, retrieval points, and model swap-in/out; (2) **event injection**: when hooks are unavailable (third-party engines without instrumentation), clip windows by marks and wall_s with boundary interpolation on the request side, and label the report "events unresolved"—never claim pulse onset/offset times; (3) **resolution criterion**: for the shortest pulse of interest $w_{\min}$, require $\Delta t\le w_{\min}/2$ or direct event capture; otherwise trapezoidal integration does not hold at jumps (§6.2); (4) **single clock source**: RSS samples, token arrivals, and event hooks must share one monotonic clock to avoid misalignment artifacts masquerading as exchange. When (1)(3)(4) hold, the three-term NL-JMS decomposition is admissible for ranking; with baseline polling alone, only the L-JMS total plus an "unresolved pulses" flag may be reported. The measurements in this edition do not fully meet this protocol (§9.10), so those results are to be read as qualitatively robust with a numerical bias band.
 
 ### 6.2 Sampling Resolution and the Bilinear Bound
 
