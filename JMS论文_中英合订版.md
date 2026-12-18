@@ -406,6 +406,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ### 7.4 验证状态汇总
 
+**表 7.1**　成本层性质的验证状态汇总（仿真/命题阶段）。
+
 | 性质/层 | 验证方式 | 状态 |
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
@@ -497,7 +499,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 #### 7.5.4 验证状态更新
 
-表 7.1 据本节实测更新（"*"表示部分验证/有条件成立）：
+**表 7.2**　表 7.1 的实测更新版（"*"表示部分验证/有条件成立）：
 
 | 性质/层 | 原验证方式 | 本版状态 |
 |---|---|---|
@@ -2158,7 +2160,7 @@ Depending on whether $M(t)$ is approximately continuous, JMS splits into two bra
 - **Linear JMS (L-JMS)**: $M(t)$ is approximately continuous, with no significant pulses and no resident-phase switching (dense models, resident-style inference, no sparse swapping). This is the formula above.
 - **Nonlinear JMS (NL-JMS)**: $M(t)$ exhibits compression points, retrieval pulses, or resident-phase switching (temporal sparsity, lossy sparsity, on-demand swapping). It is defined as the sum of three terms:
 
-$$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{稳态段}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{脉冲时空}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{兑换惩罚}}$$
+$$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{steady}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{pulse}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{exchange}}$$
 
 where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The three terms are attributed post hoc from the trajectory and do not predict trigger timing (see §3.4). **Implementation of the attribution**: pulse and exchange are computed independently from the trajectory, while the steady term is back-solved as the "closure residual" $\mathrm{JMS}_{direct}-\text{pulse}-\text{exchange}$ to guarantee the three sum identically to the direct integral; with a constant steady baseline it equals $M_0\bar t_{steady}$ (measured difference <0.1%). This is "post-hoc attribution," not "three independently measured terms," and makes no causal-separation claim.
 
@@ -2479,6 +2481,8 @@ The constructive proof of Property 2 only shows that reversals "exist," not that
 
 ### 7.4 Summary of Validation Status
 
+**Table 7.1** Validation status of cost-layer properties (simulation/proposition stage).
+
 | Property/Layer | Validation Method | Status |
 |---|---|---|
 | Properties 1–4 | Simulation | ✅ Verified |
@@ -2566,7 +2570,7 @@ To examine the other comparison group listed in §7.3 (large-batch low-latency o
 
 #### 7.5.4 Updated Validation Status
 
-Table 7.1 is updated according to the measurements in this section ("*" indicates partial validation / conditional validity):
+**Table 7.2** Measured update of Table 7.1 ("*" indicates partial validation / conditional validity):
 
 | Property/Layer | Original Validation Method | Status in This Edition |
 |---|---|---|
