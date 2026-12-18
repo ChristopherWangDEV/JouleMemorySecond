@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_experiment.py -- 判优反转实证（论文 §7.3）
 

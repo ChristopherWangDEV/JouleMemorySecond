@@ -1,0 +1,33 @@
+Joule-Memory-Second (JMS) — reproducible experiment package
+Copyright 2026 ChristopherWangDev
+
+This product includes software developed by ChristopherWangDev.
+
+Licensing summary
+-----------------
+- Computer source code in code/ ............ Apache License, Version 2.0
+                                              (see LICENSE-APACHE-2.0.txt)
+- Paper text and figures (README.md prose,
+  JMS论文_中英合订版.md, figures/*.svg) ...... Creative Commons Attribution 4.0
+                                              (see LICENSE-CC-BY-4.0.txt)
+
+The computer source code is licensed under the Apache License, Version 2.0
+(the "License"); you may not use these files except in compliance with the
+License. You may obtain a copy of the License at
+    http://www.apache.org/licenses/LICENSE-2.0
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+License for the specific language governing permissions and limitations.
+
+Third-party components (NOT redistributed in this package; referenced only)
+---------------------------------------------------------------------------
+- llama.cpp ................................ MIT License (https://github.com/ggml-org/llama.cpp)
+- MLX / mlx-lm (Apple) ...................... MIT License
+- Ollama .................................... MIT License
+- Qwen2.5-1.5B-Instruct model weights ....... Apache License 2.0 (Alibaba Cloud)
+- Python 3.9+ standard library .............. PSF License Agreement
+
+No GPL-licensed or copyleft code is included, linked, or redistributed in
+this package. The package is intended for free closed-source commercial use
+without any code-licensing payment.

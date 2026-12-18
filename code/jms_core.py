@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 
@@ -11,7 +15,7 @@ jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 只依赖 Python 标准库；内存口径统一用 RSS（进程驻留集），
 在 Apple Silicon 统一内存架构上 RSS 与"显存占用"同源，契合论文 §6.3。
 
-许可：MIT（与 Ollama / llama.cpp 一致，满足闭源商用红线）
+许可：Apache 2.0（满足闭源商用红线；第三方引擎 llama.cpp / Ollama / MLX 为 MIT）
 """
 
 import ctypes

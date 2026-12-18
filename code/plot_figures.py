@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 plot_figures.py -- 用实验数据生成 SVG 折线图 / 归因图 / 分解图 / 剖面图
 

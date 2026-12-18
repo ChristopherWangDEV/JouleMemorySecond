@@ -1,0 +1,45 @@
+Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 ChristopherWangDev
+
+The paper "Joule-Memory-Second (JMS): A Cost Measurement, Diagnosis, and
+Hierarchical Evaluation Framework for Long-Chain LLM Inference" and its
+accompanying figures (the files JMS论文_中英合订版.md, README.md prose, and
+figures/*.svg) are licensed under the Creative Commons Attribution 4.0
+International License.
+
+You are free to:
+  - Share  — copy and redistribute the material in any medium or format
+  - Adapt  — remix, transform, and build upon the material for any purpose,
+             even commercially.
+
+Under the following terms:
+  - Attribution — You must give appropriate credit, provide a link to the
+    license, and indicate if changes were made. You may do so in any
+    reasonable manner, but not in any way that suggests the licensor
+    endorses you or your use.
+  - No additional restrictions — You may not apply legal terms or
+    technological measures that legally restrict others from doing anything
+    the license permits.
+
+Notices:
+  - You do not have to comply with the license for elements of the material
+    in the public domain or where your use is permitted by an applicable
+    exception or limitation.
+  - No warranties are given. The license may not give you all of the
+    permissions necessary for your intended use (e.g., publicity, privacy,
+    or moral rights may limit how you use the material).
+
+Attribution example:
+  "Joule-Memory-Second (JMS): A Cost Measurement, Diagnosis, and Hierarchical
+  Evaluation Framework for Long-Chain LLM Inference" by ChristopherWangDev,
+  licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+The full legal code of CC BY 4.0 is available at:
+  https://creativecommons.org/licenses/by/4.0/legalcode
+
+NOTE: This CC BY 4.0 license applies ONLY to the paper text and figures.
+The computer source code in code/ is licensed separately under the Apache
+License 2.0 (see LICENSE-APACHE-2.0.txt). Creative Commons licenses are not
+recommended for software because they lack patent and source-code provisions;
+the code therefore uses Apache 2.0 instead.

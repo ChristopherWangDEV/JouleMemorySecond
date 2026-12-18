@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """冒烟测试：单进程内启动 llama-server，验证采样+SSE+JMS 全链路。"""
 import os, sys, time, subprocess, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

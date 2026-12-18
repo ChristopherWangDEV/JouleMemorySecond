@@ -2,7 +2,9 @@
 
 **作者：ChristopherWangDev**
 
-> **版本说明（v3 实证增强版）**：本版在结构重排版基础上新增真实硬件实证——§7.5（M5 上 llama.cpp 判优反转与 NL-JMS 三项分解实测）、§7.6（多组独立配置交叉验证）、§7.7（Apple MLX LM 独立引擎交叉验证）、附录 A（全部测量/实验/绘图代码，MIT 许可）。配套 16 张中英双语图表见 `figures/`。
+> **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
+
+> **版本说明（v3 实证增强版）**：本版在结构重排版基础上新增真实硬件实证——§7.5（M5 上 llama.cpp 判优反转与 NL-JMS 三项分解实测）、§7.6（多组独立配置交叉验证）、§7.7（Apple MLX LM 独立引擎交叉验证）、附录 A（全部测量/实验/绘图代码，Apache 2.0 许可）。配套 16 张中英双语图表见 `figures/`。
 >
 > **历史版本说明**：本版为结构重排后的完整稿。相比前版：(a) 补齐 ④⑤——判优反转的实证化实验设计（§9.3）与 JMS 测量不确定度传播（§7.4）；(b) 全文按"定义 → 性质 → 诊断 → 框架 → 协议 → 证据 → 边界"重排，消除章节交错；(c) 新增 §1.3 阅读导引与全文结构图，解决章节过多导致的迷失感。
 
@@ -416,7 +418,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 前述 §7.1–§7.3 的成本层性质仅经解析式自验证，比较层与 NL-JMS 曾标注为"待验证"。本节在真实硬件上补齐 NL-JMS（比较层因需跨硬件仍待验证）：在 Apple M5 MacBook Air（10 核 CPU / 16 GB 统一内存 / macOS arm64）上，用 **llama.cpp**（b13368，Metal 后端）实测，模型为 Apache 2.0 许可的 Qwen2.5-1.5B-Instruct。测量口径严格遵循 §6：$M(t)$ 经 `libproc.proc_pidinfo` 以 10 Hz 采样进程 RSS（统一内存架构下 RSS 即驻留内存），逐 token 时间戳经 SSE 流式端点采集，$\bar M=\int M dt/T$、$\bar t=T/N$、$\mathrm{JMS}=\int M dt/N$，每个工作点重复 3–6 次并按 §6.6 给出 95% 置信带。
 
-**关键合法性说明**：llama.cpp（MIT）与 Ollama（MIT）均为宽松许可，Qwen2.5 权重为 Apache 2.0，全套实验代码（附录 A）为 MIT——满足"可免费闭源商用、无需为代码付费"的约束。
+**关键合法性说明**：llama.cpp（MIT）与 Ollama（MIT）均为宽松许可，Qwen2.5 权重为 Apache 2.0，全套实验代码（附录 A）为 Apache 2.0——满足"可免费闭源商用、无需为代码付费"的约束。
 
 #### 7.5.1 判优反转：单点指标全程冲突，JMS 给出唯一且反转的排序
 
@@ -522,7 +524,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 综上，判优反转与 JMS 判优行为在本实验中有**多条独立证据链**支撑，非单一孤证。但仍须强调：这些证据均来自同一设备与同一模型族，比较层的跨硬件归一化（HCM/HUR）尚未实测，是本文明确保留的后续工作。
 
-**可复算声明**：全部原始数据（JSON）、测量脚本、绘图脚本与许可证说明见配套目录 `jms_experiment/`，代码以 MIT 许可随附，可离线复算每一个数字与每一张图。
+**可复算声明**：全部原始数据（JSON）、测量脚本、绘图脚本与许可证说明见配套目录 `jms_experiment/`，代码以 Apache 2.0 许可随附，可离线复算每一个数字与每一张图。
 
 ### 7.7 独立引擎交叉验证：MLX LM 复现 JMS 趋势（孤证不立的直接回应）
 
@@ -601,9 +603,9 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ---
 
-## 附录 A　实验、测量与绘图代码（MIT 许可，可离线复算）
+## 附录 A　实验、测量与绘图代码（Apache 2.0 许可，可离线复算）
 
-> 本附录代码与配套目录 `jms_experiment/` 中的文件逐字一致。全部为 MIT 许可，可免费闭源商用。运行前需：Python 3.9+（仅标准库；MLX 交叉验证需 `pip install mlx mlx-lm`）、llama.cpp 官方 arm64 二进制、Qwen2.5-1.5B-Instruct GGUF/MLX 权重（Apache 2.0）。模型与二进制不在代码内，按正文 §7.5/§7.7 的来源获取。
+> 本附录代码与配套目录 `jms_experiment/` 中的文件逐字一致。全部为 Apache 2.0 许可，可免费闭源商用。运行前需：Python 3.9+（仅标准库；MLX 交叉验证需 `pip install mlx mlx-lm`）、llama.cpp 官方 arm64 二进制、Qwen2.5-1.5B-Instruct GGUF/MLX 权重（Apache 2.0）。模型与二进制不在代码内，按正文 §7.5/§7.7 的来源获取。
 
 ### A.0 目录结构与复算步骤
 
@@ -629,6 +631,10 @@ jms_experiment/
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 
@@ -640,7 +646,7 @@ jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 只依赖 Python 标准库；内存口径统一用 RSS（进程驻留集），
 在 Apple Silicon 统一内存架构上 RSS 与"显存占用"同源，契合论文 §6.3。
 
-许可：MIT（与 Ollama / llama.cpp 一致，满足闭源商用红线）
+许可：Apache 2.0（满足闭源商用红线；第三方引擎 llama.cpp / Ollama / MLX 为 MIT）
 """
 
 import ctypes
@@ -912,6 +918,10 @@ def significant(a, b, level=2.0):
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_kv_exchange.py -- 判优反转 + KV 稀疏兑换实证（论文 §7.3 / 性质 5）
 
@@ -1037,6 +1047,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_batch_exchange.py -- 并发 batch 判优反转实证（论文 §7.3 对照组之三）
 
@@ -1203,6 +1217,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_nl_experiment.py -- NL-JMS 三项分解实证（论文性质 5）
 
@@ -1406,6 +1424,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_mlx_crosscheck.py -- 独立引擎交叉验证（孤证不立）
 
@@ -1512,6 +1534,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 plot_figures.py -- 用实验数据生成 SVG 折线图 / 归因图 / 分解图 / 剖面图
 
@@ -1525,6 +1551,7 @@ plot_figures.py -- 用实验数据生成 SVG 折线图 / 归因图 / 分解图 /
 """
 
 import json
+import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1541,6 +1568,8 @@ L = {
         "f16": "KV_F16（高内存·低时延）",
         "q8": "KV_Q8_0（低内存·高时延）",
         "cross": "判优反转交叉区",
+        "ns": "差异不显著 (ns)",
+        "ns_legend": "灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序",
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
         "attr_title": "双轴归因：等 JMS 双曲线与实测工作点",
@@ -1573,6 +1602,8 @@ L = {
         "f16": "KV_F16 (high memory, low latency)",
         "q8": "KV_Q8_0 (low memory, high latency)",
         "cross": "Ranking reversal zone",
+        "ns": "not significant (ns)",
+        "ns_legend": "Gray open markers = pointwise difference below 95% significance; no ranking should be forced",
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
         "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas and Measured Points",
@@ -1693,6 +1724,14 @@ def plot_reversal(data, lang):
             o.append(f'<rect x="{xc-45:.1f}" y="{y0}" width="90" height="{y1-y0}" fill="#fde68a" opacity="0.35"/>')
             o.append(f'<text x="{xc:.1f}" y="{y0+14}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#92400e">{esc(lang["cross"])}</text>')
 
+    # 逐工作点显著性判定：u 已是 95% 半径，判据 |mA-mB| > sqrt(uA^2+uB^2)
+    def is_sig(ctx):
+        a = next((p for p in s.get("KV_F16", []) if p["ctx"] == ctx), None)
+        b = next((p for p in s.get("KV_Q8_0", []) if p["ctx"] == ctx), None)
+        if not a or not b:
+            return True
+        return abs(a["mean"] - b["mean"]) > math.sqrt(a["u"]**2 + b["u"]**2)
+
     cfg = [("KV_F16", C_F16, lang["f16"]), ("KV_Q8_0", C_Q8, lang["q8"])]
     for name, col, lab in cfg:
         pts = s.get(name, [])
@@ -1704,12 +1743,21 @@ def plot_reversal(data, lang):
         path = " ".join(("M" if i == 0 else "L") + f"{X(p['ctx']):.1f},{Y(p['mean']):.1f}" for i, p in enumerate(pts))
         o.append(f'<path d="{path}" fill="none" stroke="{col}" stroke-width="2.6"/>')
         for p in pts:
-            o.append(f'<circle cx="{X(p["ctx"]):.1f}" cy="{Y(p["mean"]):.1f}" r="3.8" fill="{col}"/>')
+            cx, cy = X(p["ctx"]), Y(p["mean"])
+            if is_sig(p["ctx"]):
+                o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{col}"/>')
+            else:
+                # 差异不显著：空心灰点 + ns 标记
+                o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6"/>')
+                o.append(f'<text x="{cx:.1f}" y="{cy-9:.1f}" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#9ca3af">ns</text>')
     # 图例 + 单点口径说明
     for i, (name, col, lab) in enumerate(cfg):
         yy = y0 + 16 + i * 18
         o.append(f'<line x1="{x0+16}" y1="{yy}" x2="{x0+42}" y2="{yy}" stroke="{col}" stroke-width="2.6"/>')
         o.append(f'<text x="{x0+48}" y="{yy+4}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+    # ns 图例
+    o.append(f'<circle cx="{x0+20}" cy="{y0+64}" r="4.5" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6"/>')
+    o.append(f'<text x="{x0+30}" y="{y0+68}" font-family="sans-serif" font-size="9" fill="#6b7280">{esc(lang["ns_legend"])}</text>')
     o.append(f'<text x="{x0+16}" y="{y1-34}" font-family="sans-serif" font-size="9.5" fill="#1d4ed8">{esc(lang["memwin"])}</text>')
     o.append(f'<text x="{x0+16}" y="{y1-18}" font-family="sans-serif" font-size="9.5" fill="#b91c1c">{esc(lang["latwin"])}</text>')
     add_note(o, w, h, lang["note"])
@@ -1854,24 +1902,35 @@ def plot_bar_compare(data, lang):
     axes(o, x0, y0, x1, y1, lang["x_ctx"], lang["y_jms"], [], yt)
     gw = (x1 - x0) / len(ctxs)
     bw = gw * 0.32
+    def is_sig(ctx):
+        a = next((q for q in s.get("KV_F16", []) if q["ctx"] == ctx), None)
+        b = next((q for q in s.get("KV_Q8_0", []) if q["ctx"] == ctx), None)
+        if not a or not b:
+            return True
+        return abs(a["mean"] - b["mean"]) > math.sqrt(a["u"]**2 + b["u"]**2)
+
     for i, ctx in enumerate(ctxs):
         cx = x0 + i * gw + gw / 2
+        sig = is_sig(ctx)
         for j, (name, col) in enumerate([("KV_F16", C_F16), ("KV_Q8_0", C_Q8)]):
             p = next((q for q in s.get(name, []) if q["ctx"] == ctx), None)
             if not p: continue
             bx = cx - gw*0.34 + j * (bw + 6)
             hh = p["mean"] / vmax * (y1 - y0)
-            o.append(f'<rect x="{bx:.1f}" y="{Y(p["mean"]):.1f}" width="{bw:.1f}" height="{hh:.1f}" fill="{col}" opacity="0.9"/>')
+            o.append(f'<rect x="{bx:.1f}" y="{Y(p["mean"]):.1f}" width="{bw:.1f}" height="{hh:.1f}" fill="{col}" opacity="{0.9 if sig else 0.35}"/>')
             # 误差棒
             yu = Y(p["mean"] + p["u"]); yd = Y(p["mean"] - p["u"])
             o.append(f'<line x1="{bx+bw/2:.1f}" y1="{yu:.1f}" x2="{bx+bw/2:.1f}" y2="{yd:.1f}" stroke="#111827" stroke-width="1"/>')
             o.append(f'<line x1="{bx+bw/2-4:.1f}" y1="{yu:.1f}" x2="{bx+bw/2+4:.1f}" y2="{yu:.1f}" stroke="#111827" stroke-width="1"/>')
             o.append(f'<line x1="{bx+bw/2-4:.1f}" y1="{yd:.1f}" x2="{bx+bw/2+4:.1f}" y2="{yd:.1f}" stroke="#111827" stroke-width="1"/>')
+        if not sig:
+            o.append(f'<text x="{cx:.1f}" y="{y1-8:.1f}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>')
         o.append(f'<text x="{cx:.1f}" y="{y1+17}" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{ctx}</text>')
     lx, ly = x0 + 20, y0 + 12
     for i, (lab, col) in enumerate([(lang["f16"], C_F16), (lang["q8"], C_Q8)]):
         o.append(f'<rect x="{lx+i*230}" y="{ly}" width="13" height="13" fill="{col}"/>')
         o.append(f'<text x="{lx+i*230+17}" y="{ly+11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+    o.append(f'<text x="{lx}" y="{ly+28}" font-family="sans-serif" font-size="9" fill="#6b7280">{esc(lang["ns_legend"])}</text>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -1962,6 +2021,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """冒烟测试：单进程内启动 llama-server，验证采样+SSE+JMS 全链路。"""
 import os, sys, time, subprocess, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -2013,7 +2076,9 @@ finally:
 
 **Author: ChristopherWangDev**
 
-> **Version Note (v3, empirically enhanced edition)**: This edition adds real-hardware empirical results on top of the structurally rearranged layout—§7.5 (measured ranking reversal and three-term NL-JMS decomposition with llama.cpp on the M5), §7.6 (cross-validation across multiple independent configurations), §7.7 (independent-engine cross-validation with Apple MLX LM), and Appendix A (all measurement, experimentation, and plotting code, MIT licensed). The 16 accompanying bilingual (Chinese–English) figures are in `figures/`.
+> **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
+
+> **Version Note (v3, empirically enhanced edition)**: This edition adds real-hardware empirical results on top of the structurally rearranged layout—§7.5 (measured ranking reversal and three-term NL-JMS decomposition with llama.cpp on the M5), §7.6 (cross-validation across multiple independent configurations), §7.7 (independent-engine cross-validation with Apple MLX LM), and Appendix A (all measurement, experimentation, and plotting code, Apache 2.0 licensed). The 16 accompanying bilingual (Chinese–English) figures are in `figures/`.
 >
 > **Historical Version Note**: This edition is the complete manuscript after structural rearrangement. Compared with the previous edition: (a) items ④ and ⑤ have been added—the empirical experimental design for ranking reversal (§9.3) and JMS measurement uncertainty propagation (§7.4); (b) the entire text has been rearranged according to "definition → properties → diagnosis → framework → protocol → evidence → boundaries," eliminating interleaved sections; (c) §1.3 (reading guide) and a full-text structure diagram have been added to address the sense of being lost caused by the large number of sections.
 
@@ -2427,7 +2492,7 @@ The constructive proof of Property 2 only shows that reversals "exist," not that
 
 The cost-layer properties in §7.1–§7.3 above were only self-validated by analytic expressions, and the comparison layer and NL-JMS were marked "to be verified." This section fills these two gaps on real hardware: measurements are taken on an Apple M5 MacBook Air (10-core CPU / 16 GB unified memory / macOS arm64) using **llama.cpp** (b13368, Metal backend), with the Apache-2.0-licensed Qwen2.5-1.5B-Instruct model. The measurement convention strictly follows §6: $M(t)$ is sampled as process RSS at 10 Hz via `libproc.proc_pidinfo` (under a unified-memory architecture, RSS is the resident memory), per-token timestamps are collected via an SSE streaming endpoint, $\bar M=\int M dt/T$, $\bar t=T/N$, $\mathrm{JMS}=\int M dt/N$, and each operating point is repeated 3–6 times with 95% confidence bands given per §6.6.
 
-**Key licensing statement**: llama.cpp (MIT) and Ollama (MIT) are both permissively licensed, the Qwen2.5 weights are Apache 2.0, and the full experimental code (Appendix A) is MIT—satisfying the constraint of "free for closed-source commercial use, with no payment required for the code."
+**Key licensing statement**: llama.cpp (MIT) and Ollama (MIT) are both permissively licensed, the Qwen2.5 weights are Apache 2.0, and the full experimental code (Appendix A) is Apache 2.0—satisfying the constraint of "free for closed-source commercial use, with no payment required for the code."
 
 #### 7.5.1 Ranking Reversal: Single-Point Metrics Conflict Throughout, JMS Gives a Unique and Reversing Ranking
 
@@ -2528,7 +2593,7 @@ To respond to the principle that "no conclusion rests on a single piece of evide
 
 In summary, the ranking reversal and JMS ranking behavior in this experiment are supported by **multiple independent lines of evidence**, not a single one. It must still be emphasized, however, that all this evidence comes from the same device and the same model family, and the cross-hardware normalization of the comparison layer (HCM/HUR) has not yet been measured—an explicitly reserved item for future work.
 
-**Reproducibility statement**: All raw data (JSON), measurement scripts, plotting scripts, and license descriptions are in the accompanying directory `jms_experiment/`; the code is included under the MIT license, allowing every number and every figure to be reproduced offline.
+**Reproducibility statement**: All raw data (JSON), measurement scripts, plotting scripts, and license descriptions are in the accompanying directory `jms_experiment/`; the code is included under the Apache 2.0 license, allowing every number and every figure to be reproduced offline.
 
 ### 7.7 Independent-Engine Cross-Validation: MLX LM Replicates the JMS Trend (Direct Answer to "One Proof Is Not Enough")
 
@@ -2608,9 +2673,9 @@ Future work: **cross-hardware measurement of the comparison layer** (HCM/HUR nor
 
 ---
 
-## Appendix A　Experiment, Measurement, and Plotting Code (MIT License, Offline Reproducible)
+## Appendix A　Experiment, Measurement, and Plotting Code (Apache License 2.0, Offline Reproducible)
 
-> The code in this appendix is byte-identical to the files in the companion directory `jms_experiment/`. All code is MIT-licensed and free for closed-source commercial use. Requirements: Python 3.9+ (standard library only; MLX cross-validation needs `pip install mlx mlx-lm`), the official llama.cpp arm64 binary, and Qwen2.5-1.5B-Instruct weights in GGUF/MLX format (Apache 2.0). Models and binaries are not embedded in the code; obtain them from the sources in §7.5/§7.7.
+> The code in this appendix is byte-identical to the files in the companion directory `jms_experiment/`. All code is Apache-2.0-licensed and free for closed-source commercial use. Requirements: Python 3.9+ (standard library only; MLX cross-validation needs `pip install mlx mlx-lm`), the official llama.cpp arm64 binary, and Qwen2.5-1.5B-Instruct weights in GGUF/MLX format (Apache 2.0). Models and binaries are not embedded in the code; obtain them from the sources in §7.5/§7.7.
 
 ### A.0　Directory Layout and Reproduction Steps
 
@@ -2636,6 +2701,10 @@ Reproduction order: (1) `python3 smoke_test.py`; (2) run each `run_*.py` to gene
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 
@@ -2647,7 +2716,7 @@ jms_core.py -- JMS (Joule-Memory-Second) 测量核心库
 只依赖 Python 标准库；内存口径统一用 RSS（进程驻留集），
 在 Apple Silicon 统一内存架构上 RSS 与"显存占用"同源，契合论文 §6.3。
 
-许可：MIT（与 Ollama / llama.cpp 一致，满足闭源商用红线）
+许可：Apache 2.0（满足闭源商用红线；第三方引擎 llama.cpp / Ollama / MLX 为 MIT）
 """
 
 import ctypes
@@ -2919,6 +2988,10 @@ def significant(a, b, level=2.0):
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_kv_exchange.py -- 判优反转 + KV 稀疏兑换实证（论文 §7.3 / 性质 5）
 
@@ -3044,6 +3117,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_batch_exchange.py -- 并发 batch 判优反转实证（论文 §7.3 对照组之三）
 
@@ -3210,6 +3287,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_nl_experiment.py -- NL-JMS 三项分解实证（论文性质 5）
 
@@ -3413,6 +3494,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 run_mlx_crosscheck.py -- 独立引擎交叉验证（孤证不立）
 
@@ -3519,6 +3604,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """
 plot_figures.py -- 用实验数据生成 SVG 折线图 / 归因图 / 分解图 / 剖面图
 
@@ -3532,6 +3621,7 @@ plot_figures.py -- 用实验数据生成 SVG 折线图 / 归因图 / 分解图 /
 """
 
 import json
+import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -3548,6 +3638,8 @@ L = {
         "f16": "KV_F16（高内存·低时延）",
         "q8": "KV_Q8_0（低内存·高时延）",
         "cross": "判优反转交叉区",
+        "ns": "差异不显著 (ns)",
+        "ns_legend": "灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序",
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
         "attr_title": "双轴归因：等 JMS 双曲线与实测工作点",
@@ -3580,6 +3672,8 @@ L = {
         "f16": "KV_F16 (high memory, low latency)",
         "q8": "KV_Q8_0 (low memory, high latency)",
         "cross": "Ranking reversal zone",
+        "ns": "not significant (ns)",
+        "ns_legend": "Gray open markers = pointwise difference below 95% significance; no ranking should be forced",
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
         "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas and Measured Points",
@@ -3700,6 +3794,14 @@ def plot_reversal(data, lang):
             o.append(f'<rect x="{xc-45:.1f}" y="{y0}" width="90" height="{y1-y0}" fill="#fde68a" opacity="0.35"/>')
             o.append(f'<text x="{xc:.1f}" y="{y0+14}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#92400e">{esc(lang["cross"])}</text>')
 
+    # 逐工作点显著性判定：u 已是 95% 半径，判据 |mA-mB| > sqrt(uA^2+uB^2)
+    def is_sig(ctx):
+        a = next((p for p in s.get("KV_F16", []) if p["ctx"] == ctx), None)
+        b = next((p for p in s.get("KV_Q8_0", []) if p["ctx"] == ctx), None)
+        if not a or not b:
+            return True
+        return abs(a["mean"] - b["mean"]) > math.sqrt(a["u"]**2 + b["u"]**2)
+
     cfg = [("KV_F16", C_F16, lang["f16"]), ("KV_Q8_0", C_Q8, lang["q8"])]
     for name, col, lab in cfg:
         pts = s.get(name, [])
@@ -3711,12 +3813,21 @@ def plot_reversal(data, lang):
         path = " ".join(("M" if i == 0 else "L") + f"{X(p['ctx']):.1f},{Y(p['mean']):.1f}" for i, p in enumerate(pts))
         o.append(f'<path d="{path}" fill="none" stroke="{col}" stroke-width="2.6"/>')
         for p in pts:
-            o.append(f'<circle cx="{X(p["ctx"]):.1f}" cy="{Y(p["mean"]):.1f}" r="3.8" fill="{col}"/>')
+            cx, cy = X(p["ctx"]), Y(p["mean"])
+            if is_sig(p["ctx"]):
+                o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{col}"/>')
+            else:
+                # 差异不显著：空心灰点 + ns 标记
+                o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6"/>')
+                o.append(f'<text x="{cx:.1f}" y="{cy-9:.1f}" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#9ca3af">ns</text>')
     # 图例 + 单点口径说明
     for i, (name, col, lab) in enumerate(cfg):
         yy = y0 + 16 + i * 18
         o.append(f'<line x1="{x0+16}" y1="{yy}" x2="{x0+42}" y2="{yy}" stroke="{col}" stroke-width="2.6"/>')
         o.append(f'<text x="{x0+48}" y="{yy+4}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+    # ns 图例
+    o.append(f'<circle cx="{x0+20}" cy="{y0+64}" r="4.5" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6"/>')
+    o.append(f'<text x="{x0+30}" y="{y0+68}" font-family="sans-serif" font-size="9" fill="#6b7280">{esc(lang["ns_legend"])}</text>')
     o.append(f'<text x="{x0+16}" y="{y1-34}" font-family="sans-serif" font-size="9.5" fill="#1d4ed8">{esc(lang["memwin"])}</text>')
     o.append(f'<text x="{x0+16}" y="{y1-18}" font-family="sans-serif" font-size="9.5" fill="#b91c1c">{esc(lang["latwin"])}</text>')
     add_note(o, w, h, lang["note"])
@@ -3861,24 +3972,35 @@ def plot_bar_compare(data, lang):
     axes(o, x0, y0, x1, y1, lang["x_ctx"], lang["y_jms"], [], yt)
     gw = (x1 - x0) / len(ctxs)
     bw = gw * 0.32
+    def is_sig(ctx):
+        a = next((q for q in s.get("KV_F16", []) if q["ctx"] == ctx), None)
+        b = next((q for q in s.get("KV_Q8_0", []) if q["ctx"] == ctx), None)
+        if not a or not b:
+            return True
+        return abs(a["mean"] - b["mean"]) > math.sqrt(a["u"]**2 + b["u"]**2)
+
     for i, ctx in enumerate(ctxs):
         cx = x0 + i * gw + gw / 2
+        sig = is_sig(ctx)
         for j, (name, col) in enumerate([("KV_F16", C_F16), ("KV_Q8_0", C_Q8)]):
             p = next((q for q in s.get(name, []) if q["ctx"] == ctx), None)
             if not p: continue
             bx = cx - gw*0.34 + j * (bw + 6)
             hh = p["mean"] / vmax * (y1 - y0)
-            o.append(f'<rect x="{bx:.1f}" y="{Y(p["mean"]):.1f}" width="{bw:.1f}" height="{hh:.1f}" fill="{col}" opacity="0.9"/>')
+            o.append(f'<rect x="{bx:.1f}" y="{Y(p["mean"]):.1f}" width="{bw:.1f}" height="{hh:.1f}" fill="{col}" opacity="{0.9 if sig else 0.35}"/>')
             # 误差棒
             yu = Y(p["mean"] + p["u"]); yd = Y(p["mean"] - p["u"])
             o.append(f'<line x1="{bx+bw/2:.1f}" y1="{yu:.1f}" x2="{bx+bw/2:.1f}" y2="{yd:.1f}" stroke="#111827" stroke-width="1"/>')
             o.append(f'<line x1="{bx+bw/2-4:.1f}" y1="{yu:.1f}" x2="{bx+bw/2+4:.1f}" y2="{yu:.1f}" stroke="#111827" stroke-width="1"/>')
             o.append(f'<line x1="{bx+bw/2-4:.1f}" y1="{yd:.1f}" x2="{bx+bw/2+4:.1f}" y2="{yd:.1f}" stroke="#111827" stroke-width="1"/>')
+        if not sig:
+            o.append(f'<text x="{cx:.1f}" y="{y1-8:.1f}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#9ca3af">ns</text>')
         o.append(f'<text x="{cx:.1f}" y="{y1+17}" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{ctx}</text>')
     lx, ly = x0 + 20, y0 + 12
     for i, (lab, col) in enumerate([(lang["f16"], C_F16), (lang["q8"], C_Q8)]):
         o.append(f'<rect x="{lx+i*230}" y="{ly}" width="13" height="13" fill="{col}"/>')
         o.append(f'<text x="{lx+i*230+17}" y="{ly+11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+    o.append(f'<text x="{lx}" y="{ly+28}" font-family="sans-serif" font-size="9" fill="#6b7280">{esc(lang["ns_legend"])}</text>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -3969,6 +4091,10 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
 """冒烟测试：单进程内启动 llama-server，验证采样+SSE+JMS 全链路。"""
 import os, sys, time, subprocess, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
