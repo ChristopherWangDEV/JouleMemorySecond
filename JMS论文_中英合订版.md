@@ -106,7 +106,7 @@ $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text
 
 **切换判据**：定义脉冲面积占比 $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$，当 $\pi>\pi_0$（建议 $\pi_0=0.05$，需按负载标定）时走 NL-JMS，否则走 L-JMS。$\pi_0$ 为经验阈值，文中给出的是建议值而非标定结果。
 >
-> **判据的已知局限（见 §7.5.2 实测）**：单一 $\pi$ 判据无法识别"脉冲小、兑换大"的负载——此类负载 $\pi<\pi_0$ 却被判为 L-JMS，但其兑换惩罚项可占总账大头（实测一例占 66.2%）。建议在判据中并列 $\Delta t_{xfer}/T$；在升级前，三项恒等式本身不依赖 L/NL 归类，始终成立。
+> **判据的已知局限（见 §7.5.2 实测）**：单一 $\pi$ 判据无法识别"脉冲小、兑换大"的负载——此类负载 $\pi<\pi_0$ 却被判为 L-JMS，但其兑换惩罚项可占总账大头（实测一例占 66.2%，含等待口径；裁剪后 49.6%）。建议在判据中并列 $\Delta t_{xfer}/T$；在升级前，三项恒等式本身不依赖 L/NL 归类，始终成立。
 
 **退化一致性**：当 $\int M_{pulse}dt=0$ 且 $\Delta t_{xfer}=0$ 时，NL-JMS 严格塌回 L-JMS，二分不破坏统一性。
 
@@ -371,7 +371,7 @@ $\mathrm{JMS}_{ref}$ 为常数，故 $\mathrm{HEM}$ 关于 $\mathrm{JMS}$ 严格
 
 **关键**：NL-JMS 的归因准确性完全依赖事件级采样；缺此则 JMS 数值不可信。
 
-**采样升级方案（工程复核补充）**：针对 §9.10 披露的 20 Hz RSS 轮询局限，把"事件级采样"从原则落成可执行协议——(1) **双通道**：保留 10–20 Hz 的 RSS 轮询作基线与稳态估计，另开事件通道记录 KV 分配/释放、压缩点、读取点、模型换入换出四类钩子的时间戳与前后驻留量；(2) **事件注入**：钩子不可得时（第三方引擎无插桩接口），在请求侧用 marks 与 wall_s 裁剪窗口并边界插值，且必须在报告中标为"事件未分辨"，不得声称脉冲起止时刻；(3) **分辨率判据**：令最短关注脉冲宽度 $w_{\min}$，要求 $\Delta t\le w_{\min}/2$ 或由事件钩子直接捕获，否则 §6.2 的梯形积分对跳变不成立；(4) **同源时间**：RSS 样本、token 到达、事件钩子三者使用同一单调时钟，避免对不齐造成虚假兑换。满足 (1)(3)(4) 时 NL-JMS 三项分解可作判优依据；仅满足基线轮询时只能报 L-JMS total 与"脉冲未分辨"标记。本版实测数据未全满足该协议（见 §9.10），故相关结论按"定性稳健、数值带偏差带"解读。
+**采样升级方案（工程复核补充）**：针对 §9 第 10 条 披露的 20 Hz RSS 轮询局限，把"事件级采样"从原则落成可执行协议——(1) **双通道**：保留 10–20 Hz 的 RSS 轮询作基线与稳态估计，另开事件通道记录 KV 分配/释放、压缩点、读取点、模型换入换出四类钩子的时间戳与前后驻留量；(2) **事件注入**：钩子不可得时（第三方引擎无插桩接口），在请求侧用 marks 与 wall_s 裁剪窗口并边界插值，且必须在报告中标为"事件未分辨"，不得声称脉冲起止时刻；(3) **分辨率判据**：令最短关注脉冲宽度 $w_{\min}$，要求 $\Delta t\le w_{\min}/2$ 或由事件钩子直接捕获，否则 §6.2 的梯形积分对跳变不成立；(4) **同源时间**：RSS 样本、token 到达、事件钩子三者使用同一单调时钟，避免对不齐造成虚假兑换。满足 (1)(3)(4) 时 NL-JMS 三项分解可作判优依据；仅满足基线轮询时只能报 L-JMS total 与"脉冲未分辨"标记。本版实测数据未全满足该协议（见 §9 第 10 条），故相关结论按"定性稳健、数值带偏差带"解读。
 
 ### 6.2 采样分辨率与双线性界
 
@@ -514,7 +514,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **图 3** 实测工作点落在 $(\bar M,\bar t)$ 双轴图上的位置与等 JMS 双曲线。两方案的轨迹在图中穿越双曲线族，与图 1 的曲线交叉互为印证。
 
-#### 7.5.2 三项分解实证：严格闭合、兑换惩罚占 66.2%，并暴露 L/NL 判据的不足
+#### 7.5.2 三项分解实证：严格闭合、兑换惩罚主导（66.2%，裁剪等待后 49.6%），并暴露 L/NL 判据的不足
 
 按 §2.3 的切换判据，用一次含冷启动、热请求与长 prefill 脉冲的真实请求序列采 $M(t)$（20 Hz），并按性质 5 做三项观测式分解。**分解严格遵守 §2.3 的退化一致性：三项之和恒等于直接积分 $\mathrm{JMS}=\frac{1}{N}\int M dt$**（脚本内置断言，闭合残差为 0）。取稳态基线 $M_0=\min_t M(t)$（权重常驻水平），脉冲项为 $\int\max(0,M-M_0)dt/N$，兑换时间残差按论文原始定义 $\Delta t_{xfer}=T-N\bar t_{steady}$ 计算：
 
@@ -529,9 +529,9 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 其中 $M_0=1.2551$ GiB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GiB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GiB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
 
-**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GiB·s 的脉冲时空。脉冲项本轮仅占 1.0%（小模型 prefill 的内存脉冲有限），是否走 NL 分支取决于负载；$\pi$ 判据（此处 $\pi\approx0.010<\pi_0=0.05$，紧邻 L-JMS 边界）须按负载标定。
+**关键结论**：本配置下**兑换惩罚项占 66.2%（含协议等待口径；裁剪后 49.6%，见下），是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GiB·s 的脉冲时空。脉冲项本轮仅占 1.0%（小模型 prefill 的内存脉冲有限），是否走 NL 分支取决于负载；$\pi$ 判据（此处 $\pi\approx0.010<\pi_0=0.05$，紧邻 L-JMS 边界）须按负载标定。
 
-> **口径说明（含协议等待）**：上述窗口 $T=2.686$ s 含请求间 3 次 0.3 s 的固定等待（§9.10(c)）。按 marks 与 wall_s 裁剪掉等待后：$T'=1.788$ s、$\int Mdt=2.274$ GiB·s、$\mathrm{JMS}'=0.02842$ GiB·s/tok、$\Delta t_{xfer}'=0.898$ s，兑换项 $0.014095$（占 **49.6%**）、稳态项 $0.013883$（48.9%）、脉冲项不变（1.6%）。**扣除协议等待后兑换惩罚仍为主导（约 49.6%）**，「兑换惩罚占大头、π 判据不足」的结论方向不变；66.2% 是含等待口径的读数，裁剪值更接近请求执行本身的成本结构。裁剪积分按请求窗口对 RSS 轨迹线性插值估计，属近似。
+> **口径说明（含协议等待）**：上述窗口 $T=2.686$ s 含请求间 3 次 0.3 s 的固定等待（§9 第 10 条 (c)）。按 marks 与 wall_s 裁剪掉等待后：$T'=1.788$ s、$\int Mdt=2.274$ GiB·s、$\mathrm{JMS}'=0.02842$ GiB·s/tok、$\Delta t_{xfer}'=0.898$ s，兑换项 $0.014094$（占 **49.6%**）、稳态项 $0.013959$（49.1%）、脉冲项（裁剪窗内重算）$0.000366$（1.3%）。**扣除协议等待后兑换惩罚仍为主导（约 49.6%）**，「兑换惩罚占大头、π 判据不足」的结论方向不变；66.2% 是含等待口径的读数，裁剪值更接近请求执行本身的成本结构。裁剪积分按请求窗口对 RSS 轨迹线性插值估计，属近似；三项在裁剪窗内重新闭合（之和等于 $\mathrm{JMS}'$），并由 `plot_figures.py` 从 `data/nl_profile.json` 的 series/marks/wall_s 复算。
 
 > **实证暴露的判据不足（重要）**：本轮脉冲面积占比 $\pi=\int M_{pulse}dt/\int M dt=0.0354/3.4065\approx0.010<\pi_0=0.05$，按 §2.3 的单一 $\pi$ 判据应走 L-JMS；但兑换惩罚项却占总账的 66.2%。若真按判据切到 L-JMS（$\bar M\bar t$，不含兑换项），将系统性漏掉这 66.2% 的成本。这说明 **§2.3 仅用 $\pi$ 判 L/NL 是不充分的**：存在"脉冲小、兑换大"的负载（本轮即是一例），其成本结构是非线性的，却被 $\pi$ 误判为线性。修正方向是判据同时看脉冲与兑换残差，例如以 $\max(\pi,\ \Delta t_{xfer}/T)$ 与阈值比较（本轮 $\Delta t_{xfer}/T=1.796/2.686\approx0.67\gg0.05$，应判 NL）。这是实测对框架本身的反哺，作者据此建议把 §2.3 判据升级为双条件；在升级前，本节的分解按"L 为 NL 的特例、退化一致性保证三项恒等式成立"的最低假设呈现——**三项恒等式本身不依赖 L/NL 归类，始终成立**，这也是我们敢在 $\pi<\pi_0$ 时仍展示三项分解的理由。
 
@@ -541,11 +541,11 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ![NL-JMS 三项堆叠柱状图（中文）](figures/zh_stack.svg)
 
-**图 4** NL-JMS 三项分解堆叠柱状图：稳态段（蓝）、脉冲时空（橙）、兑换惩罚（绿），三项之和等于直接积分。
+**图 4** NL-JMS 三项分解堆叠柱状图：稳态段（蓝）、脉冲时空（橙）、兑换惩罚（绿）。左柱为全窗口（$T=2.686$ s，含协议等待），右柱为裁剪等待后（$T'=1.788$ s）；各柱三项之和等于该口径的直接积分。
 
 ![三项占比横向条形图（中文）](figures/zh_share.svg)
 
-**图 5** NL-JMS 三项占比横向条形图，兑换惩罚占 66.2% 为主导项（含协议等待口径；裁剪后 49.6%，见 §7.5.2 口径说明）。
+**图 5** NL-JMS 三项占比横向条形图：上组为全窗口（含协议等待，$T=2.686$ s；兑换惩罚 66.2%），下组为裁剪等待后（$T'=1.788$ s；兑换惩罚 49.6%）；两口径下兑换惩罚均为主导项。
 
 ![M(t) 内存剖面图（中文）](figures/zh_profile.svg)
 
@@ -553,7 +553,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 #### 7.5.3 并发摊销：JMS 自动记账吞吐收益
 
-为检验 §7.3 列出的另一对照组（大 batch 低时延优化），用 llama-server 并行 slot 扫描客户端并发数 $B\in\{1,4,8\}$，每请求生成 96 个 SSE 非空文本块（近似作 token 计数，见 §9.10(a)）。结果：同一 $L=2048$ 下，$\mathrm{JMS}$ 从 $B{=}1$ 的 0.0194 降至 $B{=}8$ 的 0.0066（$\bar t$ 从 11.68 ms 摊薄到 3.85 ms/tok，$\bar M$ 仅从 1.663 升到 1.703 GiB）。这说明客户端并发提升带来的吞吐收益被 JMS 自动记进成本分母，**单 token 时延与 JMS 在此维度的排序一致**——与 §7.5.1 的相反排序形成对照：当收益来自"内存↔时延兑换"（KV 精度）时单点指标冲突，当收益来自"摊销"（并发）时单点指标同向。**两点限定**：其一，客户端并发数不等于 GPU 每步的实际批大小（服务端 slot 调度与连续合批会改变每步实际处理的请求数）；其二，整批窗口只说明总吞吐，不能说明某位用户的首 token 等待或完成时间是否缩短，后者须按请求级时间戳另测（见 §7.8 第一步）。此外 $L=512$ 的 $B{=}1$ 点为 $\bar t=22.96$ ms/tok、$\mathrm{JMS}=0.0302$，高于 $L=2048$ 同并发点（11.68 ms/tok、0.0194）；该点原因尚未查清（可能与短上下文下 prefill 固定开销占比、样本波动有关），本节结论只引 $L=2048$ 一列。
+为检验 §7.3 列出的另一对照组（大 batch 低时延优化），用 llama-server 并行 slot 扫描客户端并发数 $B\in\{1,4,8\}$，每请求生成 96 个 SSE 非空文本块（近似作 token 计数，见 §9 第 10 条 (a)）。结果：同一 $L=2048$ 下，$\mathrm{JMS}$ 从 $B{=}1$ 的 0.0194 降至 $B{=}8$ 的 0.0066（$\bar t$ 从 11.68 ms 摊薄到 3.85 ms/tok，$\bar M$ 仅从 1.663 升到 1.703 GiB）。这说明客户端并发提升带来的吞吐收益被 JMS 自动记进成本分母，**单 token 时延与 JMS 在此维度的排序一致**——与 §7.5.1 的相反排序形成对照：当收益来自"内存↔时延兑换"（KV 精度）时单点指标冲突，当收益来自"摊销"（并发）时单点指标同向。**两点限定**：其一，客户端并发数不等于 GPU 每步的实际批大小（服务端 slot 调度与连续合批会改变每步实际处理的请求数）；其二，整批窗口只说明总吞吐，不能说明某位用户的首 token 等待或完成时间是否缩短，后者须按请求级时间戳另测（见 §7.8 第一步）。此外 $L=512$ 的 $B{=}1$ 点为 $\bar t=22.96$ ms/tok、$\mathrm{JMS}=0.0302$，高于 $L=2048$ 同并发点（11.68 ms/tok、0.0194）；该点原因尚未查清（可能与短上下文下 prefill 固定开销占比、样本波动有关），本节结论只引 $L=2048$ 一列。
 
 ![并发摊销折线图（中文）](figures/zh_batch.svg)
 
@@ -567,7 +567,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 2（判优反转） | 构造性证明 | ✅ 已实证（单点冲突稳健；逐点 JMS 差未达 95% 显著） |
-| 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；兑换惩罚占 66.2%） |
+| 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；兑换惩罚占 66.2%，含等待口径；裁剪后 49.6%） |
 | 性质 7（与槽位轮次类口径可区分） | 构造性算例 | ✅ 已验证（手算反例，§3 性质 7） |
 | 性质 6（判优一致性） | 命题证明 | ✅ 已证明（附软件利用率相同前提；§5.5 反例见复核） |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证（单设备无法跨硬件） |
@@ -667,7 +667,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 3. **跨代际比较剥离不彻底**：HUR 为"相对天花板的距离"而非"纯软件优劣"；$\rho$ 吸收了硬件适配差距，但跨代际时 $\rho$ 需重标，且"适配差异"与"架构效率差异"仍无法完全分离。
 
-4. **判据阈值 $\pi_0$ 为经验值且判据不充分**：建议 0.05，未经大规模标定；§7.5.2 实测发现存在"脉冲小、兑换大"的负载（$\pi\approx0.010<0.05$ 但兑换惩罚占 66.2%），被单一 $\pi$ 判据误判为 L-JMS，建议升级为同时看 $\pi$ 与 $\Delta t_{xfer}/T$ 的双条件。
+4. **判据阈值 $\pi_0$ 为经验值且判据不充分**：建议 0.05，未经大规模标定；§7.5.2 实测发现存在"脉冲小、兑换大"的负载（$\pi\approx0.010<0.05$ 但兑换惩罚占 66.2%，含等待口径），被单一 $\pi$ 判据误判为 L-JMS，建议升级为同时看 $\pi$ 与 $\Delta t_{xfer}/T$ 的双条件。
 
 5. **NL-JMS 依赖事件级采样**：缺事件钩子时脉冲双向扭曲，三项分解失真。
 
@@ -1671,7 +1671,7 @@ L = {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
         "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
         "q8": "KV_Q8_0（低内存·高时延）",
         "cross": "判优反转交叉区",
@@ -1680,19 +1680,22 @@ L = {
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
         "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
-        "x_m": "平均驻留内存 M̄ (GB)",
+        "x_m": "平均驻留内存 M̄ (GiB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
         "x_b": "并发请求数 B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS 三项分解（驻留相位切换实测）",
         "x_scheme": "观测方案",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
+        "obs_full": "全窗口（含等待）", "obs_clip": "裁剪等待后",
+        "stack_sub": "左柱含 3×0.3 s 协议等待（T=2.686 s）；右柱按请求窗口裁剪（T′=1.788 s）",
+        "share_full": "全窗口（含 3×0.3 s 协议等待，T=2.686 s）", "share_clip": "裁剪等待后（请求窗口，T′=1.788 s）",
         "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
-        "y_mem": "驻留内存 M(t) (GB)",
+        "y_mem": "驻留内存 M(t) (GiB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
         "cross_title": "独立引擎交叉验证：llama.cpp 与 MLX LM 的 JMS 趋势",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -1705,7 +1708,7 @@ L = {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
         "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
         "q8": "KV_Q8_0 (low memory, high latency)",
         "cross": "Ranking reversal zone",
@@ -1714,19 +1717,22 @@ L = {
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
         "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
-        "x_m": "Avg. resident memory M-bar (GB)",
+        "x_m": "Avg. resident memory M-bar (GiB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",
         "x_b": "Concurrent requests B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS Three-Term Decomposition (Measured Phase Switch)",
         "x_scheme": "Observed scheme",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
+        "obs_full": "Full window (incl. waits)", "obs_clip": "Wait-clipped",
+        "stack_sub": "Left bar includes 3×0.3 s protocol waits (T=2.686 s); right bar clipped to request windows (T′=1.788 s)",
+        "share_full": "Full window (incl. 3×0.3 s protocol waits, T=2.686 s)", "share_clip": "Wait-clipped (request windows, T′=1.788 s)",
         "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
-        "y_mem": "Resident memory M(t) (GB)",
+        "y_mem": "Resident memory M(t) (GiB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
         "cross_title": "Cross-Engine Replication: JMS Trends of llama.cpp vs. MLX LM",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -1935,32 +1941,87 @@ def plot_batch(data, lang):
     return o
 
 
+def clipped_decomp(prof):
+    """按 marks + wall_s 裁剪掉请求间协议等待后的三项分解（与 §7.5.2 口径说明一致）。
+
+    窗口取 [mark.t, mark.t + timeline[i].wall_s]；对 RSS 轨迹分段线性积分；
+    Δt_xfer' = T' − N·t_steady；脉冲项取裁剪窗内 ∫max(0, M−M0)dt/N；
+    稳态项 = JMS' − 脉冲 − 兑换（闭合残差）。返回 None 表示数据不足。
+    """
+    series = prof.get("series", [])
+    marks = prof.get("marks", [])
+    tl = prof.get("timeline", [])
+    p = prof.get("params", {})
+    if not (series and marks and tl and p):
+        return None
+    N = p["total_tokens"]
+    M0 = min(m for _, m in series)
+
+    def M_at(t):
+        if t <= series[0][0]:
+            return series[0][1]
+        if t >= series[-1][0]:
+            return series[-1][1]
+        for i in range(len(series) - 1):
+            t0, m0 = series[i]
+            t1, m1 = series[i + 1]
+            if t0 <= t <= t1:
+                return m0 + (m1 - m0) * (t - t0) / (t1 - t0) if t1 > t0 else m0
+        return series[-1][1]
+
+    def integ(a, b, f):
+        ts = [a] + [t for t, _ in series if a < t < b] + [b]
+        acc = 0.0
+        for i in range(len(ts) - 1):
+            acc += (f(ts[i]) + f(ts[i + 1])) / 2.0 * (ts[i + 1] - ts[i])
+        return acc
+
+    wins = []
+    for i, mk in enumerate(marks):
+        if i >= len(tl):
+            break
+        wins.append((mk["t"], mk["t"] + tl[i]["wall_s"]))
+    T_clip = sum(b - a for a, b in wins)
+    area = sum(integ(a, b, M_at) for a, b in wins)
+    pulse_area = sum(integ(a, b, lambda t: max(0.0, M_at(t) - M0)) for a, b in wins)
+    JMS = area / N
+    dx = max(0.0, T_clip - N * p["t_steady_s_tok"])
+    xfer = M0 * dx / N
+    pulse = pulse_area / N
+    steady = JMS - pulse - xfer
+    return {"steady": steady, "pulse": pulse, "xfer": xfer, "total": JMS,
+            "T": T_clip, "delta_xfer": dx, "area": area}
+
+
 def plot_stack(prof, lang):
-    w, h = 780, 440
-    o = svg_head(w, h, lang["stack_title"])
-    x0, y0, x1, y1 = 90, 60, 745, 375
+    w, h = 780, 470
+    o = svg_head(w, h, lang["stack_title"], lang.get("stack_sub", ""))
+    x0, y0, x1, y1 = 90, 66, 745, 390
     items = prof.get("decomp", [])
     if not items:
         return o
-    vmax = max(it["steady"]+it["pulse"]+it["xfer"] for it in items) * 1.2
-    yt = [(y1 - (vmax*i/4)/(vmax)*(y1-y0), f"{vmax*i/4:.4f}") for i in range(5)]
+    rows = [(lang["obs_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        rows.append((lang["obs_clip"], cd))
+    vmax = max(it["steady"] + it["pulse"] + it["xfer"] for _, it in rows) * 1.2
+    yt = [(y1 - (vmax * i / 4) / vmax * (y1 - y0), f"{vmax * i / 4:.4f}") for i in range(5)]
     axes(o, x0, y0, x1, y1, lang["x_scheme"], lang["y_stack"], [], yt)
-    n = len(items)
-    bw = (x1-x0)/(n+2)
-    for i, it in enumerate(items):
-        x = x0 + (i+0.6)*bw - bw*0.3
+    n = len(rows)
+    bw = (x1 - x0) / (n + 2)
+    for i, (lab, it) in enumerate(rows):
+        x = x0 + (i + 0.6) * bw - bw * 0.3
         yb = y1
-        for val, col in [(it["steady"],C_STEADY),(it["pulse"],C_PULSE),(it["xfer"],C_XFER)]:
-            hh = val/vmax*(y1-y0)
-            o.append(f'<rect x="{x:.1f}" y="{yb-hh:.1f}" width="{bw*0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
+        for val, col in [(it["steady"], C_STEADY), (it["pulse"], C_PULSE), (it["xfer"], C_XFER)]:
+            hh = val / vmax * (y1 - y0)
+            o.append(f'<rect x="{x:.1f}" y="{yb - hh:.1f}" width="{bw * 0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
             yb -= hh
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{y1+17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lang["observed"])}</text>')
-        # 数值标注
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{yb-6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"]+it["pulse"]+it["xfer"]:.4f}</text>')
-    lx, ly = x0+20, y0+10
-    for i,(lab,col) in enumerate([(lang["steady"],C_STEADY),(lang["pulse"],C_PULSE),(lang["xfer"],C_XFER)]):
-        o.append(f'<rect x="{lx+i*150}" y="{ly}" width="13" height="13" fill="{col}"/>')
-        o.append(f'<text x="{lx+i*150+17}" y="{ly+11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{y1 + 17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{yb - 6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"] + it["pulse"] + it["xfer"]:.4f}</text>')
+    lx, ly = x0 + 20, y0 - 2
+    for i, (lab, col) in enumerate([(lang["steady"], C_STEADY), (lang["pulse"], C_PULSE), (lang["xfer"], C_XFER)]):
+        o.append(f'<rect x="{lx + i * 150}" y="{ly}" width="13" height="13" fill="{col}"/>')
+        o.append(f'<text x="{lx + i * 150 + 17}" y="{ly + 11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -2040,29 +2101,39 @@ def plot_bar_compare(data, lang):
 
 
 def plot_share(prof, lang):
-    """横向条形图：NL-JMS 三项占总账的比例。"""
-    w, h = 780, 400
+    """横向条形图：NL-JMS 三项占总账的比例（全窗口 / 裁剪等待两口径）。"""
+    w, h = 760, 560
     o = svg_head(w, h, lang["share_title"])
-    x0, y0, x1, y1 = 150, 70, 720, 330
+    x0, y0, x1 = 190, 66, 710
     items = prof.get("decomp", [])
     if not items:
         return o
-    it = items[0]
-    total = it["steady"] + it["pulse"] + it["xfer"]
-    shares = [(lang["share_steady"], it["steady"]/total, C_STEADY),
-              (lang["share_pulse"], it["pulse"]/total, C_PULSE),
-              (lang["share_xfer"], it["xfer"]/total, C_XFER)]
-    rowh = (y1 - y0) / len(shares)
-    for i, (lab, sh, col) in enumerate(shares):
-        yy = y0 + i*rowh + rowh*0.22
-        bh = rowh*0.56
-        bw = (x1 - x0) * sh
-        o.append(f'<text x="{x0-10}" y="{yy+bh/2+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
-        o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw,1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
-        pct = sh*100
-        tx = x0 + max(bw,1) + 8
-        o.append(f'<text x="{tx:.1f}" y="{yy+bh/2+4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
-    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" stroke="{AXIS}" stroke-width="1.2"/>')
+    groups = [(lang["share_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        groups.append((lang["share_clip"], cd))
+    head, rowh, gap = 24, 46, 14
+    y = y0
+    ytop = y
+    for glab, it in groups:
+        total = it["steady"] + it["pulse"] + it["xfer"]
+        o.append(f'<text x="{x0 - 10}" y="{y + 14:.1f}" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="{AXIS}">{esc(glab)}</text>')
+        y += head
+        shares = [(lang["share_steady"], it["steady"] / total, C_STEADY),
+                  (lang["share_pulse"], it["pulse"] / total, C_PULSE),
+                  (lang["share_xfer"], it["xfer"] / total, C_XFER)]
+        for lab, sh, col in shares:
+            yy = y + rowh * 0.18
+            bh = rowh * 0.56
+            bw = (x1 - x0) * sh
+            o.append(f'<text x="{x0 - 10}" y="{yy + bh / 2 + 4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
+            o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw, 1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
+            pct = sh * 100
+            tx = x0 + max(bw, 1) + 8
+            o.append(f'<text x="{tx:.1f}" y="{yy + bh / 2 + 4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
+            y += rowh
+        y += gap
+    o.append(f'<line x1="{x0}" y1="{ytop}" x2="{x0}" y2="{y - gap:.0f}" stroke="{AXIS}" stroke-width="1.2"/>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -2439,7 +2510,7 @@ where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The th
 
 **Switching criterion**: Define the pulse-area fraction $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$; when $\pi>\pi_0$ (suggested $\pi_0=0.05$, requiring workload-specific calibration) use NL-JMS, otherwise use L-JMS. $\pi_0$ is an empirical threshold, and the value given in this paper is a suggestion rather than a calibrated result.
 >
-> **Known limitation of the criterion (see §7.5.2)**: the single-$\pi$ rule cannot identify "small-pulse, large-exchange" workloads—such cases have $\pi<\pi_0$ yet are classified as L-JMS while their exchange penalty dominates the ledger (66.2% in one measurement). Including $\Delta t_{xfer}/T$ in the criterion is recommended; until then, the three-term identity itself does not depend on the L/NL classification and always holds.
+> **Known limitation of the criterion (see §7.5.2)**: the single-$\pi$ rule cannot identify "small-pulse, large-exchange" workloads—such cases have $\pi<\pi_0$ yet are classified as L-JMS while their exchange penalty dominates the ledger (66.2% in one measurement, wait-inclusive; 49.6% clipped). Including $\Delta t_{xfer}/T$ in the criterion is recommended; until then, the three-term identity itself does not depend on the L/NL classification and always holds.
 
 **Degeneracy consistency**: When $\int M_{pulse}dt=0$ and $\Delta t_{xfer}=0$, NL-JMS collapses exactly back to L-JMS, so the dichotomy does not break unity.
 
@@ -2704,7 +2775,7 @@ The two are **parallel** comparison methods, not a primary/secondary or optional
 
 **Key point**: The attribution accuracy of NL-JMS depends entirely on event-level sampling; without it, JMS values are not trustworthy.
 
-**Sampling upgrade protocol (engineering-review addendum)**: to address the 20 Hz RSS polling limitation disclosed in §9.10, "event-level sampling" is promoted from a principle to an executable protocol—(1) **dual channel**: keep 10–20 Hz RSS polling for baseline and steady-state estimation, plus an event channel recording timestamps and before/after residency for four hook types: KV allocation/free, compression points, retrieval points, and model swap-in/out; (2) **event injection**: when hooks are unavailable (third-party engines without instrumentation), clip windows by marks and wall_s with boundary interpolation on the request side, and label the report "events unresolved"—never claim pulse onset/offset times; (3) **resolution criterion**: for the shortest pulse of interest $w_{\min}$, require $\Delta t\le w_{\min}/2$ or direct event capture; otherwise trapezoidal integration does not hold at jumps (§6.2); (4) **single clock source**: RSS samples, token arrivals, and event hooks must share one monotonic clock to avoid misalignment artifacts masquerading as exchange. When (1)(3)(4) hold, the three-term NL-JMS decomposition is admissible for ranking; with baseline polling alone, only the L-JMS total plus an "unresolved pulses" flag may be reported. The measurements in this edition do not fully meet this protocol (§9.10), so those results are to be read as qualitatively robust with a numerical bias band.
+**Sampling upgrade protocol (engineering-review addendum)**: to address the 20 Hz RSS polling limitation disclosed in §9 item 10, "event-level sampling" is promoted from a principle to an executable protocol—(1) **dual channel**: keep 10–20 Hz RSS polling for baseline and steady-state estimation, plus an event channel recording timestamps and before/after residency for four hook types: KV allocation/free, compression points, retrieval points, and model swap-in/out; (2) **event injection**: when hooks are unavailable (third-party engines without instrumentation), clip windows by marks and wall_s with boundary interpolation on the request side, and label the report "events unresolved"—never claim pulse onset/offset times; (3) **resolution criterion**: for the shortest pulse of interest $w_{\min}$, require $\Delta t\le w_{\min}/2$ or direct event capture; otherwise trapezoidal integration does not hold at jumps (§6.2); (4) **single clock source**: RSS samples, token arrivals, and event hooks must share one monotonic clock to avoid misalignment artifacts masquerading as exchange. When (1)(3)(4) hold, the three-term NL-JMS decomposition is admissible for ranking; with baseline polling alone, only the L-JMS total plus an "unresolved pulses" flag may be reported. The measurements in this edition do not fully meet this protocol (§9 item 10), so those results are to be read as qualitatively robust with a numerical bias band.
 
 ### 6.2 Sampling Resolution and the Bilinear Bound
 
@@ -2847,7 +2918,7 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 
 **Figure 3** Positions of the measured operating points on the $(\bar M,\bar t)$ two-axis plot together with iso-JMS hyperbolas. The trajectories of the two schemes cross the family of hyperbolas in the plot, mutually corroborating the curve crossing in Figure 1.
 
-#### 7.5.2 Three-Term NL-JMS Decomposition: Terms Close Exactly, Exchange Penalty Dominates at 66.2%
+#### 7.5.2 Three-Term NL-JMS Decomposition: Terms Close Exactly, Exchange Penalty Dominates (66.2%; 49.6% After Clipping Waits)
 
 Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a real request sequence containing a cold start, warm requests, and a long prefill pulse; the three-term observational decomposition of Property 5 was performed. **The decomposition strictly obeys the degeneracy consistency of §2.3: the sum of the three terms is identically equal to the direct integral $\mathrm{JMS}=\frac{1}{N}\int M dt$** (enforced by an in-script assertion, with zero closure residual). Taking the steady baseline $M_0=\min_t M(t)$ (weight-resident level), the pulse term is $\int\max(0,M-M_0)dt/N$, and the exchange residual follows the paper's original definition $\Delta t_{xfer}=T-N\bar t_{steady}$:
 
@@ -2862,19 +2933,19 @@ Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a
 
 Here $M_0=1.2551$ GiB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$ s, area $\int M dt=3.4065$ GiB·s, pulse area $\int\max(0,M-M_0)dt=0.0354$ GiB·s, exchange residual $\Delta t_{xfer}=1.796$ s (mainly from the long-prefill phase), and $N=80$ tokens. The direct integral $\mathrm{JMS}_{direct}=3.4065/80=0.042581$ matches the three-term sum exactly.
 
-**Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%**—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GiB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
+**Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%** (wait-inclusive; 49.6% clipped, see below)—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GiB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
 
-> **Convention note (window includes protocol waits)**: the window $T=2.686$ s above includes three 0.3 s fixed waits between requests (§9.10(c)). Clipping them out by marks and wall_s gives $T'=1.788$ s, $\int Mdt=2.274$ GiB·s, $\mathrm{JMS}'=0.02842$ GiB·s/tok, $\Delta t_{xfer}'=0.898$ s, an exchange term of $0.014095$ (**49.6%**), a steady term of $0.013883$ (48.9%), and an unchanged pulse term (1.6%). **After removing the protocol waits the exchange penalty still dominates (about 49.6%)**; the direction of "exchange penalty dominates and the $\pi$ criterion is insufficient" is unchanged; 66.2% is the reading under the wait-inclusive convention, while the clipped value is closer to the cost structure of request execution itself. The clipped integral linearly interpolates the RSS trace over request windows and is an approximation.
+> **Convention note (window includes protocol waits)**: the window $T=2.686$ s above includes three 0.3 s fixed waits between requests (§9 item 10(c)). Clipping them out by marks and wall_s gives $T'=1.788$ s, $\int Mdt=2.274$ GiB·s, $\mathrm{JMS}'=0.02842$ GiB·s/tok, $\Delta t_{xfer}'=0.898$ s, an exchange term of $0.014094$ (**49.6%**), a steady term of $0.013959$ (49.1%), and a pulse term (recomputed within clipped windows) of $0.000366$ (1.3%). **After removing the protocol waits the exchange penalty still dominates (about 49.6%)**; the direction of "exchange penalty dominates and the $\pi$ criterion is insufficient" is unchanged; 66.2% is the reading under the wait-inclusive convention, while the clipped value is closer to the cost structure of request execution itself. The clipped integral linearly interpolates the RSS trace over request windows and is an approximation; the three terms close again within the clipped windows (summing to $\mathrm{JMS}'$) and are recomputed by `plot_figures.py` from series/marks/wall_s in `data/nl_profile.json`.
 
 > **Erratum**: an earlier version of this decomposition reported steady 0.029675 / pulse 0.005598 / exchange 0.000235, total 0.035508, which had a **−48.18% bias** relative to the direct integral 0.068522. The cause was a non-closed decomposition (the steady term counted only a per-token unit price without covering the prefill period; the exchange residual mistakenly used the 2.9 ms cold-start prefill difference instead of $T-N\bar t_{steady}$; and the pulse baseline differed from the steady baseline). It has now been rewritten to the paper's definition with a closure assertion, and the data re-measured.
 
 ![Stacked bar chart of the three NL-JMS terms (English)](figures/en_stack.svg)
 
-**Figure 4** Stacked bar chart of the three-term NL-JMS decomposition: steady segment (blue), pulse space–time (orange), exchange penalty (green); the sum equals the direct integral.
+**Figure 4** Stacked bar chart of the three-term NL-JMS decomposition: steady segment (blue), pulse space–time (orange), exchange penalty (green). The left bar is the full window ($T=2.686$ s, incl. protocol waits), the right bar is wait-clipped ($T'=1.788$ s); within each bar the terms sum to the direct integral of that convention.
 
 ![Horizontal bar chart of the three-term proportions (English)](figures/en_share.svg)
 
-**Figure 5** Horizontal bar chart of the three-term proportions; the exchange penalty dominates at 66.2% (wait-inclusive convention; 49.6% clipped, see §7.5.2 convention note).
+**Figure 5** Horizontal bar chart of the three-term proportions: the upper group is the full window (incl. protocol waits, $T=2.686$ s; exchange penalty 66.2%), the lower group is wait-clipped ($T'=1.788$ s; exchange penalty 49.6%); the exchange penalty dominates under both conventions.
 
 ![M(t) memory profile (English)](figures/en_profile.svg)
 
@@ -2882,7 +2953,7 @@ Here $M_0=1.2551$ GiB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686
 
 #### 7.5.3 Concurrency Amortization: JMS Automatically Accounts for Throughput Gains
 
-To examine the other comparison group listed in §7.3 (large-batch low-latency optimization), the client concurrency level was swept over $B\in\{1,4,8\}$ using parallel slots in llama-server, with 96 non-empty SSE text chunks generated per request (counted approximately as tokens; see §9.10(a)). The result: at the same $L=2048$, $\mathrm{JMS}$ drops from 0.0194 at $B{=}1$ to 0.0066 at $B{=}8$ ($\bar t$ is amortized from 11.68 ms down to 3.85 ms/tok, while $\bar M$ rises only from 1.663 to 1.703 GiB). This shows that the throughput gain from higher client concurrency is automatically recorded by JMS in the cost denominator, and **latency per token and JMS agree in ranking along this dimension**—in contrast to the opposite ranking in §7.5.1: when the gain comes from a "memory↔latency exchange" (KV precision), single-point metrics conflict; when it comes from "amortization" (concurrency), they agree. **Two caveats**: first, client concurrency is not the GPU's actual batch size per step (server slot scheduling and continuous batching change how many requests are processed per step); second, a batch-level window speaks only to aggregate throughput, not to whether an individual user's first-token wait or completion time shortened—that needs per-request timestamps (see §7.8 Step 1). In addition, at $L=512$ the $B{=}1$ point is $\bar t=22.96$ ms/tok, $\mathrm{JMS}=0.0302$, higher than the $L=2048$ point at the same concurrency (11.68 ms/tok, 0.0194); the cause is not yet identified (it may relate to the fixed prefill overhead share at short context and sampling noise), and the conclusions in this section cite only the $L=2048$ column.
+To examine the other comparison group listed in §7.3 (large-batch low-latency optimization), the client concurrency level was swept over $B\in\{1,4,8\}$ using parallel slots in llama-server, with 96 non-empty SSE text chunks generated per request (counted approximately as tokens; see §9 item 10(a)). The result: at the same $L=2048$, $\mathrm{JMS}$ drops from 0.0194 at $B{=}1$ to 0.0066 at $B{=}8$ ($\bar t$ is amortized from 11.68 ms down to 3.85 ms/tok, while $\bar M$ rises only from 1.663 to 1.703 GiB). This shows that the throughput gain from higher client concurrency is automatically recorded by JMS in the cost denominator, and **latency per token and JMS agree in ranking along this dimension**—in contrast to the opposite ranking in §7.5.1: when the gain comes from a "memory↔latency exchange" (KV precision), single-point metrics conflict; when it comes from "amortization" (concurrency), they agree. **Two caveats**: first, client concurrency is not the GPU's actual batch size per step (server slot scheduling and continuous batching change how many requests are processed per step); second, a batch-level window speaks only to aggregate throughput, not to whether an individual user's first-token wait or completion time shortened—that needs per-request timestamps (see §7.8 Step 1). In addition, at $L=512$ the $B{=}1$ point is $\bar t=22.96$ ms/tok, $\mathrm{JMS}=0.0302$, higher than the $L=2048$ point at the same concurrency (11.68 ms/tok, 0.0194); the cause is not yet identified (it may relate to the fixed prefill overhead share at short context and sampling noise), and the conclusions in this section cite only the $L=2048$ column.
 
 ![Concurrency-amortization line chart (English)](figures/en_batch.svg)
 
@@ -2896,7 +2967,7 @@ To examine the other comparison group listed in §7.3 (large-batch low-latency o
 |---|---|---|
 | Properties 1–4 | Simulation | ✅ Verified |
 | Property 2 (ranking reversal) | Constructive proof | ✅ Empirically demonstrated (single-point conflict robust; point-wise JMS differences below 95% significance) |
-| Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated* (resident-phase-switching subclass; exchange penalty accounts for 66.2%) |
+| Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated* (resident-phase-switching subclass; exchange penalty accounts for 66.2% wait-inclusive; 49.6% clipped) |
 | Property 7 (distinguishable from slot-round-type metrics) | Constructive example | ✅ Verified (hand-computable counterexample, §3 Property 7) |
 | Property 6 (ranking consistency) | Proposition proof | ✅ Proven |
 | Comparison layer (HCM/HUR/HEM) | Requires cross-hardware measurements | ⏳ To be verified (a single device cannot span hardware) |
@@ -2996,7 +3067,7 @@ The historical sample standard deviations of duration were 1.412 s and 1.376 s, 
 
 3. **Incomplete separation in cross-generation comparison**: HUR is "distance from the ceiling" rather than "pure software merit"; $\rho$ absorbs the hardware-adaptation gap, but $\rho$ must be recalibrated across generations, and "adaptation differences" still cannot be fully separated from "architecture-efficiency differences."
 
-4. **The criterion threshold $\pi_0$ is empirical and the criterion is insufficient**: 0.05 is suggested but not calibrated at scale; §7.5.2 finds workloads with "small pulse, large exchange" ($\pi\approx0.010<0.05$ but exchange penalty 66.2%) misclassified as L-JMS by the single-$\pi$ rule; a dual criterion including $\Delta t_{xfer}/T$ is recommended.
+4. **The criterion threshold $\pi_0$ is empirical and the criterion is insufficient**: 0.05 is suggested but not calibrated at scale; §7.5.2 finds workloads with "small pulse, large exchange" ($\pi\approx0.010<0.05$ but exchange penalty 66.2% wait-inclusive) misclassified as L-JMS by the single-$\pi$ rule; a dual criterion including $\Delta t_{xfer}/T$ is recommended.
 
 5. **NL-JMS depends on event-level sampling**: Without event hooks, pulses are distorted in both directions and the three-term decomposition becomes inaccurate.
 
@@ -4000,7 +4071,7 @@ L = {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
         "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
         "q8": "KV_Q8_0（低内存·高时延）",
         "cross": "判优反转交叉区",
@@ -4009,19 +4080,22 @@ L = {
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
         "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
-        "x_m": "平均驻留内存 M̄ (GB)",
+        "x_m": "平均驻留内存 M̄ (GiB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
         "x_b": "并发请求数 B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS 三项分解（驻留相位切换实测）",
         "x_scheme": "观测方案",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
+        "obs_full": "全窗口（含等待）", "obs_clip": "裁剪等待后",
+        "stack_sub": "左柱含 3×0.3 s 协议等待（T=2.686 s）；右柱按请求窗口裁剪（T′=1.788 s）",
+        "share_full": "全窗口（含 3×0.3 s 协议等待，T=2.686 s）", "share_clip": "裁剪等待后（请求窗口，T′=1.788 s）",
         "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
-        "y_mem": "驻留内存 M(t) (GB)",
+        "y_mem": "驻留内存 M(t) (GiB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
         "cross_title": "独立引擎交叉验证：llama.cpp 与 MLX LM 的 JMS 趋势",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -4034,7 +4108,7 @@ L = {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
         "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
         "q8": "KV_Q8_0 (low memory, high latency)",
         "cross": "Ranking reversal zone",
@@ -4043,19 +4117,22 @@ L = {
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
         "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
-        "x_m": "Avg. resident memory M-bar (GB)",
+        "x_m": "Avg. resident memory M-bar (GiB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",
         "x_b": "Concurrent requests B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS Three-Term Decomposition (Measured Phase Switch)",
         "x_scheme": "Observed scheme",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
+        "obs_full": "Full window (incl. waits)", "obs_clip": "Wait-clipped",
+        "stack_sub": "Left bar includes 3×0.3 s protocol waits (T=2.686 s); right bar clipped to request windows (T′=1.788 s)",
+        "share_full": "Full window (incl. 3×0.3 s protocol waits, T=2.686 s)", "share_clip": "Wait-clipped (request windows, T′=1.788 s)",
         "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
-        "y_mem": "Resident memory M(t) (GB)",
+        "y_mem": "Resident memory M(t) (GiB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
         "cross_title": "Cross-Engine Replication: JMS Trends of llama.cpp vs. MLX LM",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -4264,32 +4341,87 @@ def plot_batch(data, lang):
     return o
 
 
+def clipped_decomp(prof):
+    """按 marks + wall_s 裁剪掉请求间协议等待后的三项分解（与 §7.5.2 口径说明一致）。
+
+    窗口取 [mark.t, mark.t + timeline[i].wall_s]；对 RSS 轨迹分段线性积分；
+    Δt_xfer' = T' − N·t_steady；脉冲项取裁剪窗内 ∫max(0, M−M0)dt/N；
+    稳态项 = JMS' − 脉冲 − 兑换（闭合残差）。返回 None 表示数据不足。
+    """
+    series = prof.get("series", [])
+    marks = prof.get("marks", [])
+    tl = prof.get("timeline", [])
+    p = prof.get("params", {})
+    if not (series and marks and tl and p):
+        return None
+    N = p["total_tokens"]
+    M0 = min(m for _, m in series)
+
+    def M_at(t):
+        if t <= series[0][0]:
+            return series[0][1]
+        if t >= series[-1][0]:
+            return series[-1][1]
+        for i in range(len(series) - 1):
+            t0, m0 = series[i]
+            t1, m1 = series[i + 1]
+            if t0 <= t <= t1:
+                return m0 + (m1 - m0) * (t - t0) / (t1 - t0) if t1 > t0 else m0
+        return series[-1][1]
+
+    def integ(a, b, f):
+        ts = [a] + [t for t, _ in series if a < t < b] + [b]
+        acc = 0.0
+        for i in range(len(ts) - 1):
+            acc += (f(ts[i]) + f(ts[i + 1])) / 2.0 * (ts[i + 1] - ts[i])
+        return acc
+
+    wins = []
+    for i, mk in enumerate(marks):
+        if i >= len(tl):
+            break
+        wins.append((mk["t"], mk["t"] + tl[i]["wall_s"]))
+    T_clip = sum(b - a for a, b in wins)
+    area = sum(integ(a, b, M_at) for a, b in wins)
+    pulse_area = sum(integ(a, b, lambda t: max(0.0, M_at(t) - M0)) for a, b in wins)
+    JMS = area / N
+    dx = max(0.0, T_clip - N * p["t_steady_s_tok"])
+    xfer = M0 * dx / N
+    pulse = pulse_area / N
+    steady = JMS - pulse - xfer
+    return {"steady": steady, "pulse": pulse, "xfer": xfer, "total": JMS,
+            "T": T_clip, "delta_xfer": dx, "area": area}
+
+
 def plot_stack(prof, lang):
-    w, h = 780, 440
-    o = svg_head(w, h, lang["stack_title"])
-    x0, y0, x1, y1 = 90, 60, 745, 375
+    w, h = 780, 470
+    o = svg_head(w, h, lang["stack_title"], lang.get("stack_sub", ""))
+    x0, y0, x1, y1 = 90, 66, 745, 390
     items = prof.get("decomp", [])
     if not items:
         return o
-    vmax = max(it["steady"]+it["pulse"]+it["xfer"] for it in items) * 1.2
-    yt = [(y1 - (vmax*i/4)/(vmax)*(y1-y0), f"{vmax*i/4:.4f}") for i in range(5)]
+    rows = [(lang["obs_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        rows.append((lang["obs_clip"], cd))
+    vmax = max(it["steady"] + it["pulse"] + it["xfer"] for _, it in rows) * 1.2
+    yt = [(y1 - (vmax * i / 4) / vmax * (y1 - y0), f"{vmax * i / 4:.4f}") for i in range(5)]
     axes(o, x0, y0, x1, y1, lang["x_scheme"], lang["y_stack"], [], yt)
-    n = len(items)
-    bw = (x1-x0)/(n+2)
-    for i, it in enumerate(items):
-        x = x0 + (i+0.6)*bw - bw*0.3
+    n = len(rows)
+    bw = (x1 - x0) / (n + 2)
+    for i, (lab, it) in enumerate(rows):
+        x = x0 + (i + 0.6) * bw - bw * 0.3
         yb = y1
-        for val, col in [(it["steady"],C_STEADY),(it["pulse"],C_PULSE),(it["xfer"],C_XFER)]:
-            hh = val/vmax*(y1-y0)
-            o.append(f'<rect x="{x:.1f}" y="{yb-hh:.1f}" width="{bw*0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
+        for val, col in [(it["steady"], C_STEADY), (it["pulse"], C_PULSE), (it["xfer"], C_XFER)]:
+            hh = val / vmax * (y1 - y0)
+            o.append(f'<rect x="{x:.1f}" y="{yb - hh:.1f}" width="{bw * 0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
             yb -= hh
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{y1+17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lang["observed"])}</text>')
-        # 数值标注
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{yb-6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"]+it["pulse"]+it["xfer"]:.4f}</text>')
-    lx, ly = x0+20, y0+10
-    for i,(lab,col) in enumerate([(lang["steady"],C_STEADY),(lang["pulse"],C_PULSE),(lang["xfer"],C_XFER)]):
-        o.append(f'<rect x="{lx+i*150}" y="{ly}" width="13" height="13" fill="{col}"/>')
-        o.append(f'<text x="{lx+i*150+17}" y="{ly+11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{y1 + 17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{yb - 6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"] + it["pulse"] + it["xfer"]:.4f}</text>')
+    lx, ly = x0 + 20, y0 - 2
+    for i, (lab, col) in enumerate([(lang["steady"], C_STEADY), (lang["pulse"], C_PULSE), (lang["xfer"], C_XFER)]):
+        o.append(f'<rect x="{lx + i * 150}" y="{ly}" width="13" height="13" fill="{col}"/>')
+        o.append(f'<text x="{lx + i * 150 + 17}" y="{ly + 11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -4369,29 +4501,39 @@ def plot_bar_compare(data, lang):
 
 
 def plot_share(prof, lang):
-    """横向条形图：NL-JMS 三项占总账的比例。"""
-    w, h = 780, 400
+    """横向条形图：NL-JMS 三项占总账的比例（全窗口 / 裁剪等待两口径）。"""
+    w, h = 760, 560
     o = svg_head(w, h, lang["share_title"])
-    x0, y0, x1, y1 = 150, 70, 720, 330
+    x0, y0, x1 = 190, 66, 710
     items = prof.get("decomp", [])
     if not items:
         return o
-    it = items[0]
-    total = it["steady"] + it["pulse"] + it["xfer"]
-    shares = [(lang["share_steady"], it["steady"]/total, C_STEADY),
-              (lang["share_pulse"], it["pulse"]/total, C_PULSE),
-              (lang["share_xfer"], it["xfer"]/total, C_XFER)]
-    rowh = (y1 - y0) / len(shares)
-    for i, (lab, sh, col) in enumerate(shares):
-        yy = y0 + i*rowh + rowh*0.22
-        bh = rowh*0.56
-        bw = (x1 - x0) * sh
-        o.append(f'<text x="{x0-10}" y="{yy+bh/2+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
-        o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw,1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
-        pct = sh*100
-        tx = x0 + max(bw,1) + 8
-        o.append(f'<text x="{tx:.1f}" y="{yy+bh/2+4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
-    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" stroke="{AXIS}" stroke-width="1.2"/>')
+    groups = [(lang["share_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        groups.append((lang["share_clip"], cd))
+    head, rowh, gap = 24, 46, 14
+    y = y0
+    ytop = y
+    for glab, it in groups:
+        total = it["steady"] + it["pulse"] + it["xfer"]
+        o.append(f'<text x="{x0 - 10}" y="{y + 14:.1f}" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="{AXIS}">{esc(glab)}</text>')
+        y += head
+        shares = [(lang["share_steady"], it["steady"] / total, C_STEADY),
+                  (lang["share_pulse"], it["pulse"] / total, C_PULSE),
+                  (lang["share_xfer"], it["xfer"] / total, C_XFER)]
+        for lab, sh, col in shares:
+            yy = y + rowh * 0.18
+            bh = rowh * 0.56
+            bw = (x1 - x0) * sh
+            o.append(f'<text x="{x0 - 10}" y="{yy + bh / 2 + 4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
+            o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw, 1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
+            pct = sh * 100
+            tx = x0 + max(bw, 1) + 8
+            o.append(f'<text x="{tx:.1f}" y="{yy + bh / 2 + 4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
+            y += rowh
+        y += gap
+    o.append(f'<line x1="{x0}" y1="{ytop}" x2="{x0}" y2="{y - gap:.0f}" stroke="{AXIS}" stroke-width="1.2"/>')
     add_note(o, w, h, lang["note"])
     return o
 

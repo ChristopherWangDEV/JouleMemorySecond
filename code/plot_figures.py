@@ -30,7 +30,7 @@ L = {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
         "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
         "q8": "KV_Q8_0（低内存·高时延）",
         "cross": "判优反转交叉区",
@@ -39,19 +39,22 @@ L = {
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
         "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
-        "x_m": "平均驻留内存 M̄ (GB)",
+        "x_m": "平均驻留内存 M̄ (GiB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
         "x_b": "并发请求数 B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS 三项分解（驻留相位切换实测）",
         "x_scheme": "观测方案",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "稳态段", "pulse": "脉冲时空", "xfer": "兑换惩罚",
         "observed": "实测轨迹",
+        "obs_full": "全窗口（含等待）", "obs_clip": "裁剪等待后",
+        "stack_sub": "左柱含 3×0.3 s 协议等待（T=2.686 s）；右柱按请求窗口裁剪（T′=1.788 s）",
+        "share_full": "全窗口（含 3×0.3 s 协议等待，T=2.686 s）", "share_clip": "裁剪等待后（请求窗口，T′=1.788 s）",
         "prof_title": "M(t) 内存剖面：prefill 脉冲与相位切换（竖线为估算时刻，仅作相位示意）",
         "x_time": "时间 (s)",
-        "y_mem": "驻留内存 M(t) (GB)",
+        "y_mem": "驻留内存 M(t) (GiB)",
         "cold": "冷启动", "warm1": "热请求1", "pulse_tag": "长 prefill 脉冲", "warm2": "热请求2",
         "cross_title": "独立引擎交叉验证：llama.cpp 与 MLX LM 的 JMS 趋势",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -64,7 +67,7 @@ L = {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
         "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
-        "y_jms": "JMS (GB·s/tok)",
+        "y_jms": "JMS (GiB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
         "q8": "KV_Q8_0 (low memory, high latency)",
         "cross": "Ranking reversal zone",
@@ -73,19 +76,22 @@ L = {
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
         "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
-        "x_m": "Avg. resident memory M-bar (GB)",
+        "x_m": "Avg. resident memory M-bar (GiB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",
         "x_b": "Concurrent requests B",
         "b1": "B=1", "b4": "B=4", "b8": "B=8",
         "stack_title": "NL-JMS Three-Term Decomposition (Measured Phase Switch)",
         "x_scheme": "Observed scheme",
-        "y_stack": "JMS (GB·s/tok)",
+        "y_stack": "JMS (GiB·s/tok)",
         "steady": "Steady", "pulse": "Pulse space-time", "xfer": "Exchange penalty",
         "observed": "Observed trace",
+        "obs_full": "Full window (incl. waits)", "obs_clip": "Wait-clipped",
+        "stack_sub": "Left bar includes 3×0.3 s protocol waits (T=2.686 s); right bar clipped to request windows (T′=1.788 s)",
+        "share_full": "Full window (incl. 3×0.3 s protocol waits, T=2.686 s)", "share_clip": "Wait-clipped (request windows, T′=1.788 s)",
         "prof_title": "M(t) Memory Profile: prefill Pulse and Phase Switch (dashed lines = estimated times, phase illustration only)",
         "x_time": "Time (s)",
-        "y_mem": "Resident memory M(t) (GB)",
+        "y_mem": "Resident memory M(t) (GiB)",
         "cold": "cold start", "warm1": "warm-1", "pulse_tag": "long-prefill pulse", "warm2": "warm-2",
         "cross_title": "Cross-Engine Replication: JMS Trends of llama.cpp vs. MLX LM",
         "llama": "llama.cpp Q4_K_M", "mlx": "MLX LM 4-bit",
@@ -294,32 +300,87 @@ def plot_batch(data, lang):
     return o
 
 
+def clipped_decomp(prof):
+    """按 marks + wall_s 裁剪掉请求间协议等待后的三项分解（与 §7.5.2 口径说明一致）。
+
+    窗口取 [mark.t, mark.t + timeline[i].wall_s]；对 RSS 轨迹分段线性积分；
+    Δt_xfer' = T' − N·t_steady；脉冲项取裁剪窗内 ∫max(0, M−M0)dt/N；
+    稳态项 = JMS' − 脉冲 − 兑换（闭合残差）。返回 None 表示数据不足。
+    """
+    series = prof.get("series", [])
+    marks = prof.get("marks", [])
+    tl = prof.get("timeline", [])
+    p = prof.get("params", {})
+    if not (series and marks and tl and p):
+        return None
+    N = p["total_tokens"]
+    M0 = min(m for _, m in series)
+
+    def M_at(t):
+        if t <= series[0][0]:
+            return series[0][1]
+        if t >= series[-1][0]:
+            return series[-1][1]
+        for i in range(len(series) - 1):
+            t0, m0 = series[i]
+            t1, m1 = series[i + 1]
+            if t0 <= t <= t1:
+                return m0 + (m1 - m0) * (t - t0) / (t1 - t0) if t1 > t0 else m0
+        return series[-1][1]
+
+    def integ(a, b, f):
+        ts = [a] + [t for t, _ in series if a < t < b] + [b]
+        acc = 0.0
+        for i in range(len(ts) - 1):
+            acc += (f(ts[i]) + f(ts[i + 1])) / 2.0 * (ts[i + 1] - ts[i])
+        return acc
+
+    wins = []
+    for i, mk in enumerate(marks):
+        if i >= len(tl):
+            break
+        wins.append((mk["t"], mk["t"] + tl[i]["wall_s"]))
+    T_clip = sum(b - a for a, b in wins)
+    area = sum(integ(a, b, M_at) for a, b in wins)
+    pulse_area = sum(integ(a, b, lambda t: max(0.0, M_at(t) - M0)) for a, b in wins)
+    JMS = area / N
+    dx = max(0.0, T_clip - N * p["t_steady_s_tok"])
+    xfer = M0 * dx / N
+    pulse = pulse_area / N
+    steady = JMS - pulse - xfer
+    return {"steady": steady, "pulse": pulse, "xfer": xfer, "total": JMS,
+            "T": T_clip, "delta_xfer": dx, "area": area}
+
+
 def plot_stack(prof, lang):
-    w, h = 780, 440
-    o = svg_head(w, h, lang["stack_title"])
-    x0, y0, x1, y1 = 90, 60, 745, 375
+    w, h = 780, 470
+    o = svg_head(w, h, lang["stack_title"], lang.get("stack_sub", ""))
+    x0, y0, x1, y1 = 90, 66, 745, 390
     items = prof.get("decomp", [])
     if not items:
         return o
-    vmax = max(it["steady"]+it["pulse"]+it["xfer"] for it in items) * 1.2
-    yt = [(y1 - (vmax*i/4)/(vmax)*(y1-y0), f"{vmax*i/4:.4f}") for i in range(5)]
+    rows = [(lang["obs_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        rows.append((lang["obs_clip"], cd))
+    vmax = max(it["steady"] + it["pulse"] + it["xfer"] for _, it in rows) * 1.2
+    yt = [(y1 - (vmax * i / 4) / vmax * (y1 - y0), f"{vmax * i / 4:.4f}") for i in range(5)]
     axes(o, x0, y0, x1, y1, lang["x_scheme"], lang["y_stack"], [], yt)
-    n = len(items)
-    bw = (x1-x0)/(n+2)
-    for i, it in enumerate(items):
-        x = x0 + (i+0.6)*bw - bw*0.3
+    n = len(rows)
+    bw = (x1 - x0) / (n + 2)
+    for i, (lab, it) in enumerate(rows):
+        x = x0 + (i + 0.6) * bw - bw * 0.3
         yb = y1
-        for val, col in [(it["steady"],C_STEADY),(it["pulse"],C_PULSE),(it["xfer"],C_XFER)]:
-            hh = val/vmax*(y1-y0)
-            o.append(f'<rect x="{x:.1f}" y="{yb-hh:.1f}" width="{bw*0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
+        for val, col in [(it["steady"], C_STEADY), (it["pulse"], C_PULSE), (it["xfer"], C_XFER)]:
+            hh = val / vmax * (y1 - y0)
+            o.append(f'<rect x="{x:.1f}" y="{yb - hh:.1f}" width="{bw * 0.6:.1f}" height="{hh:.1f}" fill="{col}"/>')
             yb -= hh
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{y1+17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lang["observed"])}</text>')
-        # 数值标注
-        o.append(f'<text x="{x+bw*0.3:.1f}" y="{yb-6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"]+it["pulse"]+it["xfer"]:.4f}</text>')
-    lx, ly = x0+20, y0+10
-    for i,(lab,col) in enumerate([(lang["steady"],C_STEADY),(lang["pulse"],C_PULSE),(lang["xfer"],C_XFER)]):
-        o.append(f'<rect x="{lx+i*150}" y="{ly}" width="13" height="13" fill="{col}"/>')
-        o.append(f'<text x="{lx+i*150+17}" y="{ly+11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{y1 + 17}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="{AXIS}">{esc(lab)}</text>')
+        o.append(f'<text x="{x + bw * 0.3:.1f}" y="{yb - 6:.1f}" text-anchor="middle" font-family="sans-serif" font-size="10" fill="{AXIS}">{it["steady"] + it["pulse"] + it["xfer"]:.4f}</text>')
+    lx, ly = x0 + 20, y0 - 2
+    for i, (lab, col) in enumerate([(lang["steady"], C_STEADY), (lang["pulse"], C_PULSE), (lang["xfer"], C_XFER)]):
+        o.append(f'<rect x="{lx + i * 150}" y="{ly}" width="13" height="13" fill="{col}"/>')
+        o.append(f'<text x="{lx + i * 150 + 17}" y="{ly + 11}" font-family="sans-serif" font-size="10.5" fill="{AXIS}">{esc(lab)}</text>')
     add_note(o, w, h, lang["note"])
     return o
 
@@ -399,29 +460,39 @@ def plot_bar_compare(data, lang):
 
 
 def plot_share(prof, lang):
-    """横向条形图：NL-JMS 三项占总账的比例。"""
-    w, h = 780, 400
+    """横向条形图：NL-JMS 三项占总账的比例（全窗口 / 裁剪等待两口径）。"""
+    w, h = 760, 560
     o = svg_head(w, h, lang["share_title"])
-    x0, y0, x1, y1 = 150, 70, 720, 330
+    x0, y0, x1 = 190, 66, 710
     items = prof.get("decomp", [])
     if not items:
         return o
-    it = items[0]
-    total = it["steady"] + it["pulse"] + it["xfer"]
-    shares = [(lang["share_steady"], it["steady"]/total, C_STEADY),
-              (lang["share_pulse"], it["pulse"]/total, C_PULSE),
-              (lang["share_xfer"], it["xfer"]/total, C_XFER)]
-    rowh = (y1 - y0) / len(shares)
-    for i, (lab, sh, col) in enumerate(shares):
-        yy = y0 + i*rowh + rowh*0.22
-        bh = rowh*0.56
-        bw = (x1 - x0) * sh
-        o.append(f'<text x="{x0-10}" y="{yy+bh/2+4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
-        o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw,1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
-        pct = sh*100
-        tx = x0 + max(bw,1) + 8
-        o.append(f'<text x="{tx:.1f}" y="{yy+bh/2+4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
-    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" stroke="{AXIS}" stroke-width="1.2"/>')
+    groups = [(lang["share_full"], items[0])]
+    cd = clipped_decomp(prof)
+    if cd is not None:
+        groups.append((lang["share_clip"], cd))
+    head, rowh, gap = 24, 46, 14
+    y = y0
+    ytop = y
+    for glab, it in groups:
+        total = it["steady"] + it["pulse"] + it["xfer"]
+        o.append(f'<text x="{x0 - 10}" y="{y + 14:.1f}" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="{AXIS}">{esc(glab)}</text>')
+        y += head
+        shares = [(lang["share_steady"], it["steady"] / total, C_STEADY),
+                  (lang["share_pulse"], it["pulse"] / total, C_PULSE),
+                  (lang["share_xfer"], it["xfer"] / total, C_XFER)]
+        for lab, sh, col in shares:
+            yy = y + rowh * 0.18
+            bh = rowh * 0.56
+            bw = (x1 - x0) * sh
+            o.append(f'<text x="{x0 - 10}" y="{yy + bh / 2 + 4:.1f}" text-anchor="end" font-family="sans-serif" font-size="11.5" fill="{AXIS}">{esc(lab)}</text>')
+            o.append(f'<rect x="{x0}" y="{yy:.1f}" width="{max(bw, 1):.1f}" height="{bh:.1f}" fill="{col}" opacity="0.9"/>')
+            pct = sh * 100
+            tx = x0 + max(bw, 1) + 8
+            o.append(f'<text x="{tx:.1f}" y="{yy + bh / 2 + 4:.1f}" font-family="sans-serif" font-size="11" fill="{AXIS}">{pct:.1f}%</text>')
+            y += rowh
+        y += gap
+    o.append(f'<line x1="{x0}" y1="{ytop}" x2="{x0}" y2="{y - gap:.0f}" stroke="{AXIS}" stroke-width="1.2"/>')
     add_note(o, w, h, lang["note"])
     return o
 
