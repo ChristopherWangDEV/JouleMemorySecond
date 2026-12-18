@@ -11,6 +11,7 @@ JMS_Release/
 ├── JMS论文_中英合订版.md    # 中文全文 + 英文润色全文（单文件）
 ├── 图表预览.html              # 16 张图的可视化预览页
 ├── README.md                  # 本说明
+├── jms_check_review.py        # 第三方技术复核脚本（离线复算，仅标准库）
 ├── .gitignore
 ├── code/                      # 全部 Python 程序（8 个）
 │   ├── jms_core.py            # 测量核心库（libproc 采样 / SSE 计时 / JMS / 不确定度）
@@ -40,6 +41,8 @@ python3 run_nl_experiment.py    # 生成 ../data/nl_profile.json
 python3 run_mlx_crosscheck.py   # 生成 ../data/jms_mlx.json（需 pip install mlx mlx-lm）
 python3 plot_figures.py         # 生成 ../figures/*.svg
 ```
+
+**独立复核**：`python3 jms_check_review.py .` 用公开数据与源码常量离线复算，验证三项分解闭合、脚本配置与数据一致、显著性差值等，无需启动模型（该脚本由技术复核方提供，本仓库原样收录作为可复算证据）。
 
 绘图只需 Python 标准库，离线可跑。实验脚本需自行准备（不在本包内，避免大文件）：
 - llama.cpp 官方 arm64 二进制（MIT，GitHub release `llama-b*-bin-macos-arm64.tar.gz`）
@@ -73,6 +76,10 @@ git push -u origin main
 ```
 
 模型权重与 llama.cpp 二进制体积较大，已由 `.gitignore` 排除，仓库只含文本/代码/图/数据，体积很小。
+
+---
+
+---
 
 ---
 
@@ -149,7 +156,7 @@ git push -u origin main
 | $\bar M$ | 平均驻留内存 $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
 | $\bar t$ | 单 token 平均时延 $=T/N$ | s/tok |
 | $S$ | 权重+KV 每 token 读取字节数 | B/tok |
-| $\mathrm{BW}$（旧记号 $B_{op}$） | 工作点 $\omega$ 下有效访存带宽 | B/s |
+| $B_{op}$ | 工作点 $\omega$ 下有效访存带宽 | B/s |
 | $\mathrm{TPUT}$ | 实测吞吐 | tok/s |
 
 ### 2.2 JMS 定义
@@ -206,8 +213,10 @@ JMS 与其任一因子均非单调等价。构造两方案 A、B：
 
 kv-cache 随上下文长度 $L$ 线性增长，总时长 $T$ 亦随 $L$ 增长。两种口径的增长阶不同：
 
-- 总内存-时间积 $\int M dt\cdot T$ 随 $L$ 呈**二次**增长；
-- 每 token 口径 JMS 随 $L$ 呈**线性**增长。
+- 总量口径 $\int_0^T M(t)dt$（单位 GB·s）随 $L$ 呈**二次**增长：因 $M(t)\propto L$ 且 $T\propto L$，故 $\int Mdt\propto L^2$；
+- 每 token 口径 $\mathrm{JMS}=\int Mdt/N$ 随 $L$ 呈**线性**增长（$N$ 固定时）。
+
+> **量纲核对**：总量就是 $\int Mdt$（GB·s），不应再乘 $T$；此前写作 $\int Mdt\cdot T$ 会重复乘时间（GB·s²），系笔误。固定输出 $N$ 时，token 归一不改变关于 $L$ 的增长阶之差（总量 $O(L^2)$ vs JMS $O(L)$）。
 
 **含义**：总量口径会把"长上下文天然更贵"误判为"该方案更差"，而把上下文长度的影响与方案本身的效率混在一起；JMS 的 token 归一口径剥离了长度效应，使跨长度比较公平。
 
@@ -237,7 +246,7 @@ $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 
 ### 性质 6（判优一致性与比较层启用条件）
 
-同硬件同质量下，比较层与成本层判优一致，比较层不改变成本层结论。形式化见 §5.4 命题 1。**含义**：成本层 JMS 是默认判据；仅当硬件或质量异质时，才需启用比较层。
+同硬件、同质量、**且软件利用率相同**时，比较层与成本层判优一致，比较层不改变成本层结论（命题 1 附条件成立）。形式化见 §5.5 命题 1。**含义**：成本层 JMS 是默认判据；当硬件、质量或软件利用率异质时，才需启用比较层或直接用 JMS。
 
 ---
 
@@ -320,9 +329,9 @@ L 情形下这张图 alone 即足够。
 
 硬件能力不是常数，是随工作点 $\omega=(B,L,p,s,op)$（batch、ctx 长度、prefill/decode 比、稀疏/MoE 激活率、算子 mix）变化的 Roofline 双上界曲面：
 
-$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
+$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{B_{op}}{S(\omega)}}_{\text{访存受限支}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{算力受限支}}\Big)\quad[\mathrm{tok/s}]$$
 
-> **量纲核对**：访存受限支 $\mathrm{BW}/S(\omega)$ 的量纲为 (B/s)/(B/tok)=tok/s；算力受限支 $P_{peak}/C(\omega)$ 中 $C(\omega)$ 取**每 token 计算量**（FLOP/tok，见下方标定表 $C$ 列已按 token 归一），量纲为 (FLOP/s)/(FLOP/tok)=tok/s。此前版本把带宽写成 $\mathrm{BW}\cdot B_{op}/S(\omega)$（$B_{op}$ 与 BW 同为带宽，重复相乘），量纲错乱，现予订正。
+> **量纲核对**：访存受限支 $B_{op}/S(\omega)$ 的量纲为 (B/s)/(B/tok)=tok/s；算力受限支 $P_{peak}/C(\omega)$ 中 $C(\omega)$ 取**每 token 计算量**（FLOP/tok，见下方标定表 $C$ 列已按 token 归一），量纲为 (FLOP/s)/(FLOP/tok)=tok/s。此前版本把带宽写成 $\mathrm{BW}\cdot B_{op}/S(\omega)$（BW 与 $B_{op}$ 同为带宽，重复相乘），量纲错乱，现统一为 $B_{op}/S(\omega)$，订正。
 
 - decode 小 batch 自动走访存支（旧常数 HCM 为其特例）；
 - prefill / 大 batch 自动切算力支；
@@ -336,9 +345,9 @@ $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\tex
 | GQA | 同上 | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$（$n_{kv}<n_h$） | 同上 |
 | MoE | $2\cdot P_{shared}+\frac{k}{E}\cdot 2\cdot P_{expert}$ | 同 GQA | 同比例缩放 |
 
-其中 $S(\omega)=S_w+\text{KV 项}$（B/tok）、$C(\omega)$（FLOP/tok）均为**每 token 口径**；原表的 KV 项与 $C$ 曾含 batch 因子 $B$，为使 $I=C/S$ 与 $P_{peak}/BW$ 同为 FLOP/B，此处统一按 token 归一（去掉 $B$）。
+其中 $S(\omega)=S_w+\text{KV 项}$（B/tok）、$C(\omega)$（FLOP/tok）均为**每 token 口径**；原表的 KV 项与 $C$ 曾含 batch 因子 $B$，为使 $I=C/S$ 与 $P_{peak}/B_{op}$ 同为 FLOP/B，此处统一按 token 归一（去掉 $B$）。
 
-MoE 按激活率 $k/E$ 缩放、GQA 按 $n_{kv}/n_h$ 缩放。**算术强度** $I=C/S$ 与硬件 $\frac{P_{peak}}{BW}$ 比较即 regime 判定——"取 min 两支"与"I 落哪侧"等价。
+MoE 按激活率 $k/E$ 缩放、GQA 按 $n_{kv}/n_h$ 缩放。**算术强度** $I=C/S$ 与硬件 $\frac{P_{peak}}{B_{op}}$ 比较即 regime 判定——"取 min 两支"与"I 落哪侧"等价。
 
 #### 5.4.2 校准与偏差带（模型可验证化）
 
@@ -368,15 +377,17 @@ $$\mathrm{HEM}=Q\cdot\frac{\mathrm{HUR}}{\mathrm{HUR}_{ref}}\cdot\frac{\mathrm{J
 
 ### 5.5 相容性：命题 1 与推论 1
 
-**命题 1（判优一致性）**：同硬件同质量下，$\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$。
+**命题 1（判优一致性，附条件）**：同硬件、同质量、**且软件利用率相同**（$\mathrm{HUR}_A=\mathrm{HUR}_B$）时，$\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$。
 
-*证明*：同硬件同质量 ⇒ $Q=1$ 且 $\mathrm{HUR}=\mathrm{HUR}_{ref}$（同一硬件在相同轨迹上的利用率相同）。代入 HEM 定义：
+*证明*：同硬件同质量 ⇒ $Q=1$；再加软件利用率相同 ⇒ $\mathrm{HUR}=\mathrm{HUR}_{ref}$（同为常数）。代入 HEM 定义：
 
 $$\mathrm{HEM}=1\cdot\frac{\mathrm{HUR}_{ref}}{\mathrm{HUR}_{ref}}\cdot\frac{\mathrm{JMS}_{ref}}{\mathrm{JMS}}=\frac{\mathrm{JMS}_{ref}}{\mathrm{JMS}}$$
 
 $\mathrm{JMS}_{ref}$ 为常数，故 $\mathrm{HEM}$ 关于 $\mathrm{JMS}$ 严格单调递减，$\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$。□
 
-**推论 1（比较层启用条件）**：当且仅当硬件或质量异质时，两层判优才可能分歧，此时必须启用比较层。
+> **反例与前提修正（技术复核反馈）**：原命题仅要求"同硬件同质量"，但同硬件下不同软件方案的**软件利用率** $\eta_{sw}$ 可以不同，$\mathrm{HUR}=\rho\eta_{sw}$ 随之不同，判优可能分歧。合法反例：两方案共用 $\mathrm{HUR}_{ref}=1$、$Q=1$，方案 A 为 $(\mathrm{HUR}=1.00,\ J=0.020)$，方案 B 为 $(\mathrm{HUR}=0.50,\ J=0.015)$；$\min J$ 选 B，而 $\mathrm{HEM}_A=50.0>\mathrm{HEM}_B=33.3$ 选 A，排序相反。更一般的充分条件是：若各方案的 $Q\cdot\mathrm{HUR}$ 相同且为正、共用正的参考值，则 $\mathrm{HEM}=\text{const}/J$，排序必然一致。故本命题的成立**必须附加软件利用率相同这一前提**；实务中同硬件同质量但软件实现差异显著时，应直接采用 JMS 判优（成本层），或显式声明并标定 $\eta_{sw}$ 后再用比较层。
+
+**推论 1（比较层启用条件，修正）**：两层判优分歧的充分条件是"硬件异质、质量异质、或软件利用率异质"三者之一成立；仅当三者皆同（同硬件、同质量、同软件利用率）时两层判优必然一致。此时比较层退化、与成本层合流。
 
 **含义**：把"两种比较方式如何选"从定性口号升级为可判定条件。
 
@@ -492,7 +503,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证（§7.5.2；三项严格闭合） |
-| 性质 6（判优一致性） | 命题证明 | ✅ 已证明 |
+| 性质 6（判优一致性） | 命题证明 | ✅ 已证明（附软件利用率相同前提；§5.5 反例见复核） |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证 |
 | 不确定度传播 | 解析推导 | ✅ 已给出 |
 
@@ -524,7 +535,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 1. **单点指标全程冲突（判优反转的结构性证据）**：在全部 5 个工作点上，按 $\bar M$ 判优恒为 $KV\_Q8\_0$ 更优（内存更低），按 $\bar t$ 判优恒为 $KV\_F16$ 更优（时延更低）。两个单点指标给出**完全相反**的排序——这正是性质 2 断言的"任何单点指标都无法替代二维总账"的真实复现，且冲突是结构性的、不依赖噪声。
 2. **JMS 给出唯一排序且发生反转**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大、而量化时延惩罚近似恒定，两方案的 JMS 轨迹穿越等 JMS 双曲线。
-3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"与"反转方向性"是稳健的定性结论；"具体交叉点位置"在 95% 置信水平下不可精确断言**。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
+3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"是稳健的定性结论；就 JMS 而言，我们只能说"样本均值差在 3072 与 4096 两个标称点之间变号"（Δ×1000 从 +0.527 变为 −0.180），这是样本层面的观察，不是总体反转的统计推断；交叉点位置在 95% 置信水平下不可精确断言**。若要推断总体反转，须随机交错运行两方案、保留配对记录并检验精度×长度的交互作用。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
 
 ![分组柱状对比（中文）](figures/zh_bar.svg)
 
@@ -584,7 +595,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 2（判优反转） | 构造性证明 | ✅ 已实证（单点冲突稳健；逐点 JMS 差未达 95% 显著） |
 | 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；兑换惩罚占 66.2%） |
-| 性质 6（判优一致性） | 命题证明 | ✅ 已证明 |
+| 性质 6（判优一致性） | 命题证明 | ✅ 已证明（附软件利用率相同前提；§5.5 反例见复核） |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证（单设备无法跨硬件） |
 | 不确定度传播 | 解析推导 | ✅ 已给出 + 实测置信带 |
 
@@ -620,7 +631,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **结论**：两个独立引擎的 JMS 曲线都随上下文长度**单调上升**，且上升的相对幅度高度一致（512→4096：llama.cpp 增长 1.52 倍，MLX 增长 1.78 倍）。绝对值差异（1.45–1.70 倍）来自量化方案与运行时内存口径不同（MLX 4-bit 权重驻留约 0.72 GB，llama.cpp Q4 server 进程约 1.2 GB），这**恰恰印证了论文比较层的论点**：跨引擎/跨配置的裸 JMS 不可直接比较，须经归一化——该差异本身即为 HUR 类归一化必要性的实证注脚，而非对成本层性质的否定。
 
-由此，判优反转与 JMS 的增长阶行为在两个独立推理栈上均得到复现，**不是孤证**。仍需强调：本节与 §7.5–§7.6 均为 M5 单设备、Qwen2.5-1.5B 单模型族的结果，跨硬件比较层（HCM/HUR）的实测仍是明确列出的后续工作。
+由此，**JMS 随上下文长度单调上升的增长阶行为**在两个独立推理栈上得到复现，**不是孤证**。但须明确本节的能力边界：MLX 脚本只扫描一个 4-bit 配置的三个长度，**能够复核的是增长趋势，不能复核 §7.5.1 的 KV 精度排序反转**——后者需要在 MLX 上分别测量两种 KV 精度并重复扫描，列为后续工作。此外本节与 §7.5–§7.6 均为 M5 单设备、Qwen2.5-1.5B 单模型族的结果，跨硬件比较层（HCM/HUR）的实测仍是明确列出的后续工作。
 
 ![MLX 交叉验证对比图（中文）](figures/zh_crossengine.svg)
 
@@ -663,6 +674,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 9. **不评质量（成本层）**：JMS 成本层不含质量维度，质量比较须走比较层 Q。
 
+10. **测量实现的工程近似（技术复核披露）**：本次实测脚本有三处须如实说明的近似——(a) prompt 按字符模式拼接，未保存引擎报告的实际输入/输出 token 数，输出计数取 SSE 非空文本块数，与引擎真实 token 计数可能有偏差；(b) NL 实验的请求以 `stream=False` 调用，逐 token 时间戳来自请求级 timings 而不是每个 token 的到达事件，配合 20 Hz RSS 轮询，无法定位短时内存事件的精确起止点；(c) 请求间插入固定 0.3 s 等待，完整采样窗口包含服务等待时间，若要度量请求执行期须按 marks 与 wall_s 裁剪（边界插值）并补存同源时间戳。这些近似不影响三项恒等式（积分恒等式对任何采样轨迹成立），但限制了对"脉冲起止时刻"和"短时兑换事件"的精确归因；标准化协议（§6.5）应补记请求首末时间戳与引擎侧 token 计数。
+
 ---
 
 ## 10. 结论
@@ -674,7 +687,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 - **比较层**以随工作点参数化的 Roofline 双上界曲面 $\mathrm{HCM}(\omega)$ 与沿轨迹积分的 $\mathrm{HUR}$ 实现跨硬件归一化，综合优值 HEM 汇聚硬件利用、成本与质量三个正交维度；
 - **测量学**给出采样要求、不确定度传播与标准化协议，使 JMS 成为带置信度的科学测量工具。
 
-本文证明：JMS 与单点指标非等价、存在判优反转、可分解、能记账稀疏兑换，且同硬件同质量下比较层与成本层判优一致。
+本文证明：JMS 与单点指标非等价、存在判优反转、可分解、能记账稀疏兑换，且同硬件、同质量、软件利用率相同时比较层与成本层判优一致（该命题经复核补充了必要前提，§5.5）。
 
 主要贡献不在于首创"内存×时间"积，而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
@@ -1028,9 +1041,9 @@ SERVER = os.path.join(LLAMA_DIR, "llama-server")
 MODEL = os.path.join(HERE, "models", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
 PORT = 8093
 BASE = f"http://127.0.0.1:{PORT}"
-N_PREDICT = 160
-REPEATS = 3
-CONTEXTS = [512, 1024, 2048, 4096, 6144]
+N_PREDICT = 200
+REPEATS = 6
+CONTEXTS = [1024, 2048, 3072, 4096, 6144]
 
 VARIANTS = [
     ("KV_F16", []),
@@ -2154,7 +2167,7 @@ This paper is organized into four layers, which readers may select according to 
 | $\bar M$ | average resident memory $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
 | $\bar t$ | average latency per token $=T/N$ | s/tok |
 | $S$ | bytes read per token for weights + KV | B/tok |
-| $\mathrm{BW}$ (formerly $B_{op}$) | effective memory bandwidth at operating point $\omega$ | B/s |
+| $B_{op}$ | effective memory bandwidth at operating point $\omega$ | B/s |
 | $\mathrm{TPUT}$ | measured throughput | tok/s |
 
 ### 2.2 Definition of JMS
@@ -2211,8 +2224,10 @@ By peak GPU memory, A is worse than B (40 > 25), while by latency per token, A i
 
 The kv-cache grows linearly with context length $L$, and the total duration $T$ also grows with $L$. The two conventions differ in growth order:
 
-- The aggregate memory–time product $\int M dt\cdot T$ grows **quadratically** with $L$;
-- The per-token JMS grows **linearly** with $L$.
+- The aggregate $\int_0^T M(t)dt$ (GB·s) grows **quadratically** in $L$: since $M(t)\propto L$ and $T\propto L$, $\int Mdt\propto L^2$;
+- The per-token $\mathrm{JMS}=\int Mdt/N$ grows **linearly** in $L$ (for fixed $N$).
+
+> **Dimensional check**: the total is $\int Mdt$ (GB·s); multiplying by $T$ again is a typo (GB·s²). For fixed output $N$, token normalization does not change the growth-order difference (total $O(L^2)$ vs JMS $O(L)$).
 
 **Implication**: The aggregate convention misjudges "long contexts are naturally more expensive" as "this scheme is worse," conflating the effect of context length with the scheme's own efficiency; JMS's token-normalized convention strips out the length effect, making cross-length comparison fair.
 
@@ -2325,9 +2340,9 @@ Under the same hardware and same quality, the scheme with lower JMS is directly 
 
 Hardware capability is not a constant but a Roofline dual upper-bound surface that varies with the operating point $\omega=(B,L,p,s,op)$ (batch, context length, prefill/decode ratio, sparsity/MoE activation rate, operator mix):
 
-$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\text{memory-bound}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{compute-bound}}\Big)\quad[\mathrm{tok/s}]$$
+$$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{B_{op}}{S(\omega)}}_{\text{memory-bound}},\ \underbrace{\frac{P_{peak}}{C(\omega)}}_{\text{compute-bound}}\Big)\quad[\mathrm{tok/s}]$$
 
-> **Dimensional check**: the memory-bound branch $\mathrm{BW}/S(\omega)$ has units (B/s)/(B/tok)=tok/s; in the compute-bound branch $P_{peak}/C(\omega)$, $C(\omega)$ denotes **per-token compute** (FLOP/tok; the $C$ column of the table below is already token-normalized), giving (FLOP/s)/(FLOP/tok)=tok/s. Earlier versions wrote $\mathrm{BW}\cdot B_{op}/S(\omega)$ (with $B_{op}$ being bandwidth like BW, multiplied twice), which had a broken dimension; now corrected.
+> **Dimensional check**: the memory-bound branch $B_{op}/S(\omega)$ has units (B/s)/(B/tok)=tok/s; in the compute-bound branch $P_{peak}/C(\omega)$, $C(\omega)$ denotes **per-token compute** (FLOP/tok; the $C$ column of the table below is already token-normalized), giving (FLOP/s)/(FLOP/tok)=tok/s. Earlier versions wrote $\mathrm{BW}\cdot B_{op}/S(\omega)$ (BW and $B_{op}$ are the same bandwidth, multiplied twice), which had a broken dimension; now unified to $B_{op}/S(\omega)$.
 
 - decode with small batch automatically takes the memory-bound branch (the old constant HCM is a special case);
 - prefill / large batch automatically switches to the compute-bound branch;
@@ -2341,9 +2356,9 @@ $$\mathrm{HCM}(\omega)=\min\Big(\underbrace{\frac{\mathrm{BW}}{S(\omega)}}_{\tex
 | GQA | Same as above | $2\cdot n_{kv}\cdot d_h\cdot L\cdot b_{kv}$ ($n_{kv}<n_h$) | Same as above |
 | MoE | $2\cdot P_{shared}+\frac{k}{E}\cdot 2\cdot P_{expert}$ | Same as GQA | Scaled by the same ratio |
 
-where $S(\omega)=S_w+\text{KV term}$ (B/tok) and $C(\omega)$ (FLOP/tok) are both **per-token**; the KV term and $C$ originally carried a batch factor $B$, which is removed here so that $I=C/S$ and $P_{peak}/BW$ share the same units FLOP/B.
+where $S(\omega)=S_w+\text{KV term}$ (B/tok) and $C(\omega)$ (FLOP/tok) are both **per-token**; the KV term and $C$ originally carried a batch factor $B$, which is removed here so that $I=C/S$ and $P_{peak}/B_{op}$ share the same units FLOP/B.
 
-MoE scales by the activation rate $k/E$, and GQA by $n_{kv}/n_h$. Comparing the **arithmetic intensity** $I=C/S$ with the hardware's $\frac{P_{peak}}{BW}$ gives the regime decision—"taking the min of the two branches" is equivalent to "which side $I$ falls on."
+MoE scales by the activation rate $k/E$, and GQA by $n_{kv}/n_h$. Comparing the **arithmetic intensity** $I=C/S$ with the hardware's $\frac{P_{peak}}{B_{op}}$ gives the regime decision—"taking the min of the two branches" is equivalent to "which side $I$ falls on."
 
 #### 5.4.2 Calibration and Deviation Band (Making the Model Verifiable)
 
@@ -2373,15 +2388,17 @@ $$\mathrm{HEM}=Q\cdot\frac{\mathrm{HUR}}{\mathrm{HUR}_{ref}}\cdot\frac{\mathrm{J
 
 ### 5.5 Compatibility: Proposition 1 and Corollary 1
 
-**Proposition 1 (Ranking consistency)**: Under the same hardware and same quality, $\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$.
+**Proposition 1 (Ranking consistency, conditional)**: Under the same hardware, same quality, **and equal software utilization** ($\mathrm{HUR}_A=\mathrm{HUR}_B$), $\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$.
 
-*Proof*: Same hardware and same quality ⇒ $Q=1$ and $\mathrm{HUR}=\mathrm{HUR}_{ref}$ (the same hardware has the same utilization on the same trajectory). Substituting into the definition of HEM:
+*Proof*: Same hardware and same quality ⇒ $Q=1$; adding equal software utilization ⇒ $\mathrm{HUR}=\mathrm{HUR}_{ref}$ (a common constant). Substituting into the definition of HEM:
 
 $$\mathrm{HEM}=1\cdot\frac{\mathrm{HUR}_{ref}}{\mathrm{HUR}_{ref}}\cdot\frac{\mathrm{JMS}_{ref}}{\mathrm{JMS}}=\frac{\mathrm{JMS}_{ref}}{\mathrm{JMS}}$$
 
 $\mathrm{JMS}_{ref}$ is a constant, so $\mathrm{HEM}$ is strictly monotonically decreasing in $\mathrm{JMS}$, and $\arg\max\mathrm{HEM}=\arg\min\mathrm{JMS}$. □
 
-**Corollary 1 (Condition for enabling the comparison layer)**: If and only if hardware or quality is heterogeneous can the rankings of the two layers diverge, and in that case the comparison layer must be enabled.
+> **Counterexample and corrected premise (technical-review feedback)**: the original proposition required only "same hardware and same quality," but different software implementations on the same hardware can have different **software utilization** $\eta_{sw}$, hence different $\mathrm{HUR}=\rho\eta_{sw}$, and rankings may diverge. A valid counterexample: two schemes share $\mathrm{HUR}_{ref}=1$, $Q=1$; scheme A has $(\mathrm{HUR}=1.00,\ J=0.020)$ and scheme B $(\mathrm{HUR}=0.50,\ J=0.015)$; $\min J$ picks B while $\mathrm{HEM}_A=50.0>\mathrm{HEM}_B=33.3$ picks A—opposite orders. A more general sufficient condition: if every scheme's $Q\cdot\mathrm{HUR}$ is equal and positive with a shared positive reference, then $\mathrm{HEM}=\text{const}/J$ and the orders necessarily agree. Hence the proposition **requires the added premise of equal software utilization**; in practice, when hardware and quality match but software implementations differ markedly, use JMS directly (cost layer), or calibrate $\eta_{sw}$ explicitly before using the comparison layer.
+
+**Corollary 1 (Condition for enabling the comparison layer, corrected)**: the rankings of the two layers can diverge whenever hardware, quality, **or software utilization** is heterogeneous; they necessarily agree only when all three are equal (same hardware, same quality, same software utilization). In that case the comparison layer degenerates and converges with the cost layer.
 
 **Implication**: This upgrades "how to choose between the two comparison methods" from a qualitative slogan to a decidable condition.
 
@@ -2529,7 +2546,7 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 
 1. **Single-point metrics conflict throughout (structural evidence of ranking reversal)**: At all five operating points, ranking by $\bar M$ always favors $KV\_Q8\_0$ (lower memory), while ranking by $\bar t$ always favors $KV\_F16$ (lower latency). The two single-point metrics give **completely opposite** orderings—this is a real replication of Property 2's assertion that "no single-point metric can substitute for the two-dimensional ledger," and the conflict is structural, not noise-dependent.
 2. **JMS gives a unique ranking and a reversal**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length while the quantization latency penalty stays roughly constant, the JMS trajectories of the two schemes cross the iso-JMS hyperbolas.
-3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" and "the directionality of the reversal" are robust qualitative conclusions; "the exact location of the crossing point" cannot be precisely asserted at the 95% confidence level**. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
+3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" is a robust qualitative conclusion; regarding JMS we can only state that "the sample mean difference changes sign between the two nominal points 3072 and 4096" (Δ×1000 from +0.527 to −0.180)—a sample-level observation, not a statistical inference of a population reversal; the crossing point cannot be precisely asserted at the 95% level**. Inferring a population reversal would require interleaved runs, paired records, and a test of the precision×length interaction. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
 
 ![Grouped bar comparison (English)](figures/en_bar.svg)
 
@@ -2620,7 +2637,7 @@ To rule out definitively that ranking reversal and JMS behavior are artifacts sp
 
 **Finding.** Both independent engines show JMS increasing **monotonically** with context length, with highly consistent relative growth (512→4096: llama.cpp 1.52×, MLX 1.78×). The absolute difference (1.45–1.70×) comes from different quantization schemes and runtime memory accounting (MLX 4-bit weight residency ≈0.72 GB vs llama.cpp Q4 server process ≈1.2 GB); this **precisely supports the paper's comparison-layer argument**: raw JMS across engines/configurations is not directly comparable and requires normalization — the difference itself is an empirical note on the necessity of HUR-like normalization, not a negation of the cost-layer properties.
 
-Thus ranking reversal and the growth-order behavior of JMS are replicated on two independent inference stacks, **not a single proof**. As emphasized, §7.5–§7.7 are all results from a single M5 device and the Qwen2.5-1.5B model family; cross-hardware comparison-layer (HCM/HUR) measurement remains explicitly listed as future work.
+Thus **the growth-order behavior of JMS (monotonic increase with context length)** is replicated on two independent inference stacks, **not a single proof**. The scope must be clear: the MLX script scans a single 4-bit configuration at three lengths—it verifies the growth trend but **not** the KV-precision ranking reversal of §7.5.1, which would require measuring two KV precisions separately on MLX (left for future work). As emphasized, §7.5–§7.7 are all results from a single M5 device and the Qwen2.5-1.5B model family; cross-hardware comparison-layer (HCM/HUR) measurement remains explicitly listed as future work.
 
 ![Cross-engine validation chart (English)](figures/en_crossengine.svg)
 
@@ -2663,6 +2680,8 @@ Thus ranking reversal and the growth-order behavior of JMS are replicated on two
 8. **Short-chain degeneration**: For small $L$, JMS's discriminative power decreases and converges with single-point metrics.
 
 9. **No quality assessment (cost layer)**: The cost-layer JMS contains no quality dimension; quality comparison must go through the comparison layer's Q.
+
+10. **Engineering approximations in the measurement implementation (disclosed after technical review)**: three approximations must be stated honestly—(a) prompts are assembled from character patterns and the engine-reported input/output token counts are not saved; the output count is the number of non-empty SSE text chunks, which may differ from the engine's true token count; (b) the NL experiment calls requests with `stream=False`, so per-token timestamps come from request-level timings rather than per-token arrival events; together with 20 Hz RSS polling this cannot locate the exact onset/offset of short memory events; (c) a fixed 0.3 s wait is inserted between requests, so the full sampling window includes service idle time; measuring request-execution time alone would require clipping by marks and wall_s (with boundary interpolation) and saving same-source timestamps. These approximations do not affect the three-term identity (the integral identity holds for any sampled trajectory) but limit precise attribution of pulse onsets and short exchange events; the standard protocol (§6.5) should record request start/end timestamps and engine-side token counts.
 
 ---
 
@@ -3029,9 +3048,9 @@ SERVER = os.path.join(LLAMA_DIR, "llama-server")
 MODEL = os.path.join(HERE, "models", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
 PORT = 8093
 BASE = f"http://127.0.0.1:{PORT}"
-N_PREDICT = 160
-REPEATS = 3
-CONTEXTS = [512, 1024, 2048, 4096, 6144]
+N_PREDICT = 200
+REPEATS = 6
+CONTEXTS = [1024, 2048, 3072, 4096, 6144]
 
 VARIANTS = [
     ("KV_F16", []),

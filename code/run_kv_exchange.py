@@ -34,9 +34,9 @@ SERVER = os.path.join(LLAMA_DIR, "llama-server")
 MODEL = os.path.join(HERE, "models", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
 PORT = 8093
 BASE = f"http://127.0.0.1:{PORT}"
-N_PREDICT = 160
-REPEATS = 3
-CONTEXTS = [512, 1024, 2048, 4096, 6144]
+N_PREDICT = 200
+REPEATS = 6
+CONTEXTS = [1024, 2048, 3072, 4096, 6144]
 
 VARIANTS = [
     ("KV_F16", []),
