@@ -28,7 +28,7 @@ os.makedirs(FIG, exist_ok=True)
 L = {
     "zh": {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
-        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为排序交叉区",
+        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
@@ -38,7 +38,7 @@ L = {
         "ns_legend": "灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序",
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
-        "attr_title": "双轴归因：等 JMS 双曲线与实测工作点",
+        "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
         "x_m": "平均驻留内存 M̄ (GB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
@@ -62,7 +62,7 @@ L = {
     },
     "en": {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
-        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = ranking crossover",
+        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
@@ -72,7 +72,7 @@ L = {
         "ns_legend": "Gray open markers = pointwise difference below 95% significance; no ranking should be forced",
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
-        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas and Measured Points",
+        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
         "x_m": "Avg. resident memory M-bar (GB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",

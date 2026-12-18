@@ -619,7 +619,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ## 附录 A　实验、测量与绘图代码（Apache 2.0 许可，可离线复算）
 
-> 本附录代码与配套目录 `jms_experiment/` 中的文件逐字一致。全部为 Apache 2.0 许可，可免费闭源商用。运行前需：Python 3.9+（仅标准库；MLX 交叉验证需 `pip install mlx mlx-lm`）、llama.cpp 官方 arm64 二进制、Qwen2.5-1.5B-Instruct GGUF/MLX 权重（Apache 2.0）。模型与二进制不在代码内，按正文 §7.5/§7.7 的来源获取。
+> 本附录代码与配套目录 `jms_experiment/` 中的文件逐字一致。全部为 Apache 2.0 许可，可免费闭源商用。**注意**：可运行交付包 `code/` 中的同名脚本与此唯一差异是 `HERE` 指向父目录（因 `code/` 是子目录，需据此定位 `data/`、`figures/`），其余逐字相同。运行前需：Python 3.9+（仅标准库；MLX 交叉验证需 `pip install mlx mlx-lm`）、llama.cpp 官方 arm64 二进制、Qwen2.5-1.5B-Instruct GGUF/MLX 权重（Apache 2.0）。模型与二进制不在代码内，按正文 §7.5/§7.7 的来源获取。
 
 ### A.0 目录结构与复算步骤
 
@@ -1576,7 +1576,7 @@ os.makedirs(FIG, exist_ok=True)
 L = {
     "zh": {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
-        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为排序交叉区",
+        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
@@ -1586,7 +1586,7 @@ L = {
         "ns_legend": "灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序",
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
-        "attr_title": "双轴归因：等 JMS 双曲线与实测工作点",
+        "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
         "x_m": "平均驻留内存 M̄ (GB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
@@ -1610,7 +1610,7 @@ L = {
     },
     "en": {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
-        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = ranking crossover",
+        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
@@ -1620,7 +1620,7 @@ L = {
         "ns_legend": "Gray open markers = pointwise difference below 95% significance; no ranking should be forced",
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
-        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas and Measured Points",
+        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
         "x_m": "Avg. resident memory M-bar (GB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",
@@ -2700,7 +2700,7 @@ Future work: **cross-hardware measurement of the comparison layer** (HCM/HUR nor
 
 ## Appendix A　Experiment, Measurement, and Plotting Code (Apache License 2.0, Offline Reproducible)
 
-> The code in this appendix is byte-identical to the files in the companion directory `jms_experiment/`. All code is Apache-2.0-licensed and free for closed-source commercial use. Requirements: Python 3.9+ (standard library only; MLX cross-validation needs `pip install mlx mlx-lm`), the official llama.cpp arm64 binary, and Qwen2.5-1.5B-Instruct weights in GGUF/MLX format (Apache 2.0). Models and binaries are not embedded in the code; obtain them from the sources in §7.5/§7.7.
+> The code in this appendix is byte-identical to the files in the companion directory `jms_experiment/`. All code is Apache-2.0-licensed and free for closed-source commercial use. **Note**: the runnable copies in the delivery package's `code/` differ only in that `HERE` points to the parent directory (since `code/` is a subdirectory that must locate `data/` and `figures/` there); otherwise they are byte-identical. Requirements: Python 3.9+ (standard library only; MLX cross-validation needs `pip install mlx mlx-lm`), the official llama.cpp arm64 binary, and Qwen2.5-1.5B-Instruct weights in GGUF/MLX format (Apache 2.0). Models and binaries are not embedded in the code; obtain them from the sources in §7.5/§7.7.
 
 ### A.0　Directory Layout and Reproduction Steps
 
@@ -3657,7 +3657,7 @@ os.makedirs(FIG, exist_ok=True)
 L = {
     "zh": {
         "rev_title": "判优反转：KV 精度两方案 JMS 随上下文长度交叉",
-        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为排序交叉区",
+        "rev_sub": "实线=均值，浅带=95% 置信带；竖线为标量化总序变号区（两点始终 Pareto 不可比）",
         "x_ctx": "上下文长度 L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16（高内存·低时延）",
@@ -3667,7 +3667,7 @@ L = {
         "ns_legend": "灰色空心点 = 该工作点两方案差异未达 95% 显著，不得强行排序",
         "memwin": "内存口径判优：KV_Q8_0 全程更优",
         "latwin": "时延口径判优：KV_F16 全程更优",
-        "attr_title": "双轴归因：等 JMS 双曲线与实测工作点",
+        "attr_title": "双轴归因：等 JMS 双曲线（标量化偏好的无差异曲线）与实测工作点",
         "x_m": "平均驻留内存 M̄ (GB)",
         "y_t": "单 token 时延 t̄ (ms/tok)",
         "batch_title": "并发摊销：JMS 随并发数 B 下降（同 L）",
@@ -3691,7 +3691,7 @@ L = {
     },
     "en": {
         "rev_title": "Ranking Reversal: JMS Curves of Two KV Precisions Cross",
-        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = ranking crossover",
+        "rev_sub": "Solid = mean, shaded = 95% CI; vertical band = scalarized-order sign change (points remain Pareto-incomparable)",
         "x_ctx": "Context length L (tokens)",
         "y_jms": "JMS (GB·s/tok)",
         "f16": "KV_F16 (high memory, low latency)",
@@ -3701,7 +3701,7 @@ L = {
         "ns_legend": "Gray open markers = pointwise difference below 95% significance; no ranking should be forced",
         "memwin": "Memory metric favors KV_Q8_0 throughout",
         "latwin": "Latency metric favors KV_F16 throughout",
-        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas and Measured Points",
+        "attr_title": "Two-Axis Attribution: Iso-JMS Hyperbolas (scalarization indifference curves) and Measured Points",
         "x_m": "Avg. resident memory M-bar (GB)",
         "y_t": "Per-token latency t-bar (ms/tok)",
         "batch_title": "Concurrency Amortization: JMS vs. Batch Size B (fixed L)",

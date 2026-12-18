@@ -30,7 +30,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jms_core import RSSSampler, generate_llamacpp, _rss_bytes, GB
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 交付包根目录
 DATA = os.path.join(HERE, "data")
 LLAMA_DIR = os.path.join(HERE, "bin", "llama-b13368")
 SERVER = os.path.join(LLAMA_DIR, "llama-server")
