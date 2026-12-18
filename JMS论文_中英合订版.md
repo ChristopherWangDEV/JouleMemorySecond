@@ -115,7 +115,7 @@ JMS 与其任一因子均非单调等价。构造两方案 A、B：
 - A：$\bar M_A=40$ GB，$\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
 - B：$\bar M_B=25$ GB，$\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
 
-按平均驻留内存 $\bar M$ 判优 A 劣于 B（40 > 25），按单 token 时延 $\bar t$ 判优 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；JMS 给出唯一判优：B 的总账更差（1.20 > 1.00）。此处两因子均取轨迹均值（非峰值）：**峰值只是单点、不参与 JMS 定义**，这正是性质 2 要说明的——任何单点（含峰值）都不能替代二维总账。
+按平均驻留内存 $\bar M$ 判优 A 劣于 B（40 > 25），按单 token 时延 $\bar t$ 判优 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；在该乘积判据下 JMS 给出确定判优：B 的总账更差（1.20 > 1.00）。此处两因子均取轨迹均值（非峰值）：**峰值只是单点、不参与 JMS 定义**，这正是性质 2 要说明的——任何单点（含峰值）都不能替代二维总账。
 
 **判优反转**：存在 $(\bar M,\bar t)$ 组合使单点指标排序与 JMS 排序相反。这是 JMS 不可替代性的核心证据——**任何单点指标都无法完整替代二维总账**。需按 §4.1 的多目标视角理解：这里的「反转」是**等权乘积标量化总序的变号**，不是 Pareto 支配关系的反转（不可比点之间本无支配）。实证化设计见 §7.3。
 
@@ -177,7 +177,7 @@ $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 
 L 情形下这张图 alone 即足够。
 
-> **多目标视角：Pareto 偏序与标量化的分工（重要）**：降低 $\bar M$ 与降低 $\bar t$ 是**两个目标**，天然构成双目标优化；在 $(\bar M,\bar t)$ 平面上，支配关系（ $\bar M_A\le\bar M_B$ **且** $\bar t_A\le\bar t_B$，且至少一严格）只是一个**偏序**——大量方案对互相**不可比**，没有天然总序。本文 §7.5.1 的 5 个实测工作点恰是全部不可比（$KV\_F16$ 内存高而时延低、$KV\_Q8\_0$ 反之），谁也不支配谁。**JMS 的作用正是给这个偏序集合注入一个偏好、导出可操作的总序**：$\mathrm{JMS}=\bar M\cdot\bar t$ 等价于等权 Cobb–Douglas 式标量化（ $\log\mathrm{JMS}=\log\bar M+\log\bar t$ ），隐含"内存与时延按相对比例等比兑换"的偏好；等 JMS 双曲线就是该偏好的**无差异曲线**，图上穿越双曲线的点即"不可比点被该偏好强行排序"的几何图像。因此本文所称"判优反转"的准确含义是**标量化总序随工作点变号**，而非 Pareto 支配关系的反转（后者在这些点上从未成立）。**偏好是可更换的**（加权和、$\varepsilon$-约束、不同指数），换偏好结论可能变——这是必须显式声明的价值判断，不是客观真理；§9 将其列为局限。诊断层（本节双轴图 + §4.2 堆叠图）保留偏序视角、不强行排序，与 JMS 的标量化判优互补：前者诚实呈现"不可比"，后者给出"在某偏好下选谁"。
+> **多目标视角：Pareto 偏序与标量化的分工（重要）**：降低 $\bar M$ 与降低 $\bar t$ 是**两个目标**，天然构成双目标优化；在 $(\bar M,\bar t)$ 平面上，支配关系（ $\bar M_A\le\bar M_B$ **且** $\bar t_A\le\bar t_B$，且至少一严格）只是一个**偏序**——大量方案对互相**不可比**，没有天然总序。本文 §7.5.1 的 5 个实测工作点恰是全部不可比（$KV\_F16$ 内存高而时延低、$KV\_Q8\_0$ 反之），谁也不支配谁。**JMS 的作用正是给这个偏序集合注入一个偏好、导出可操作的总序**：$\mathrm{JMS}=\bar M\cdot\bar t$ 是等权乘积标量化（对数形式 $\log\mathrm{JMS}=\log\bar M+\log\bar t$，与 Cobb–Douglas 偏好同形但指数和为 2 而非 1），隐含"内存与时延按相对比例等比兑换"的偏好；等 JMS 双曲线就是该偏好的**无差异曲线**，图上穿越双曲线的点即"不可比点被该偏好强行排序"的几何图像。因此本文所称"判优反转"的准确含义是**标量化总序随工作点变号**，而非 Pareto 支配关系的反转（后者在这些点上从未成立）。**偏好是可更换的**（加权和、$\varepsilon$-约束、不同指数），换偏好结论可能变——这是必须显式声明的价值判断，不是客观真理；§9 将其列为局限。诊断层（本节双轴图 + §4.2 堆叠图）保留偏序视角、不强行排序，与 JMS 的标量化判优互补：前者诚实呈现"不可比"，后者给出"在某偏好下选谁"。
 
 
 ### 4.2 NL-JMS 诊断：双轴图 + 堆叠分解图 + 脉冲剖面
@@ -198,7 +198,7 @@ L 情形下这张图 alone 即足够。
 
 ### 4.3 诊断与判优的分工
 
-- **判优**：用 JMS（或 HEM）给出唯一排序，回答"选谁"；
+- **判优**：用 JMS（或 HEM）在给定偏好下给出可操作的排序，回答"选谁"（偏好依赖见 §4.1）；
 - **诊断**：用双轴图/堆叠图给出结构，回答"病在哪"。
 
 二者不可互相替代：判优给结论、诊断给方向。
@@ -428,7 +428,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **关键合法性说明**：llama.cpp（MIT）与 Ollama（MIT）均为宽松许可，Qwen2.5 权重为 Apache 2.0，全套实验代码（附录 A）为 Apache 2.0——满足"可免费闭源商用、无需为代码付费"的约束。
 
-#### 7.5.1 判优反转：单点指标全程冲突，JMS 给出唯一且反转的排序
+#### 7.5.1 判优反转：单点指标全程冲突，JMS 的标量化排序随 $L$ 变号
 
 对照方案为同一权重的两种 KV cache 精度：$KV\_F16$（全精度常驻：内存高、时延低）与 $KV\_Q8\_0$（量化常驻：内存低、反量化带来时延惩罚）。沿上下文长度 $L\in\{1024,2048,3072,4096,6144\}$ 扫描，每点重复 6 次。结果如下（$\bar M$ 单位 GB，$\bar t$ 单位 ms/tok，JMS 单位 GB·s/tok，误差为 95% 置信半径）：
 
@@ -451,7 +451,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 1. **单点指标全程冲突（判优反转的结构性证据）**：在全部 5 个工作点上，按 $\bar M$ 判优恒为 $KV\_Q8\_0$ 更优（内存更低），按 $\bar t$ 判优恒为 $KV\_F16$ 更优（时延更低）。两个单点指标给出**完全相反**的排序——这正是性质 2 断言的"任何单点指标都无法替代二维总账"的真实复现，且冲突是结构性的、不依赖噪声。
 
    > **Pareto 判读**：按 §4.1 的多目标视角，这 5 个工作点上两方案**全部 Pareto 不可比**（$KV\_F16$ 内存高却时延低、$KV\_Q8\_0$ 反之，谁也不支配谁）——不存在客观的总序。JMS 是注入等权乘积偏好后导出的总序，其随 $L$ 变号即本文所称「判优反转」；这不是支配关系反转，而是**偏好标量化下的选择翻转**。若换用其他偏好（如加权和），翻转点可能移动。
-2. **JMS 给出唯一排序且发生反转**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GB）、同时量化时延惩罚被摊薄（0.87→0.09 ms/tok），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，实测是随 $L$ 递减的——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
+2. **JMS 在等权偏好下给出确定排序且随 $L$ 变号**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GB）、同时量化时延惩罚被摊薄（0.87→0.09 ms/tok），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，实测是随 $L$ 递减的——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
 3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"是稳健的定性结论；就 JMS 而言，我们只能说"样本均值差在 3072 与 4096 两个标称点之间变号"（Δ×1000 从 +0.527 变为 −0.180），这是样本层面的观察，不是总体反转的统计推断；交叉点位置在 95% 置信水平下不可精确断言**。若要推断总体反转，须随机交错运行两方案、保留配对记录并检验精度×长度的交互作用。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
 
 ![分组柱状对比（中文）](figures/zh_bar.svg)
@@ -529,7 +529,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **（2）多配置族的方向一致性。** 三组独立配置扫描（权重量化、KV 精度、并发摊销）共同呈现 JMS 的如下行为，无一与之矛盾：
 - 凡"内存↓且时延↓"的双优配置（权重量化 Q4 相对 Q8），JMS 单调更低——符合定义；
-- 凡"内存↓但时延↑"的兑换配置（$KV\_Q8\_0$ 相对 $KV\_F16$），单点指标冲突而 JMS 能唯一排序并随 $L$ 反转——印证性质 2；
+- 凡"内存↓但时延↑"的兑换配置（$KV\_Q8\_0$ 相对 $KV\_F16$），单点指标冲突而 JMS 在等权偏好下给出确定排序并随 $L$ 变号——印证性质 2；
 - 凡"摊销"配置（并发 $B\uparrow$），吞吐收益自动进入 JMS 分母，JMS 单调下降——印证 §7.5.3。
 
 **（3）判据间的交叉印证。** 图 1 的 JMS 曲线交叉与图 3 的工作点穿越等 JMS 双曲线，是从"数值-曲线"与"几何-双轴"两个独立视角对同一反转现象的刻画，二者互为印证而非同源重复。
@@ -2200,7 +2200,7 @@ JMS is not monotonically equivalent to any of its factors. Consider two schemes 
 - A: $\bar M_A=40$ GB, $\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
 - B: $\bar M_B=25$ GB, $\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
 
-By average resident memory $\bar M$, A is worse than B (40 > 25), while by per-token latency $\bar t$, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a unique ranking: B has the worse ledger (1.20 > 1.00). Both factors are trajectory means (not peaks): **the peak is a single point and does not enter the JMS definition**, which is exactly what Property 2 asserts—no single point (peak included) can replace the two-dimensional ledger.
+By average resident memory $\bar M$, A is worse than B (40 > 25), while by per-token latency $\bar t$, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a definite ranking under the product criterion: B has the worse ledger (1.20 > 1.00). Both factors are trajectory means (not peaks): **the peak is a single point and does not enter the JMS definition**, which is exactly what Property 2 asserts—no single point (peak included) can replace the two-dimensional ledger.
 
 **Ranking reversal**: There exist $(\bar M,\bar t)$ combinations for which single-point metric rankings are opposite to the JMS ranking. This is the core evidence of JMS's irreplaceability—**no single-point metric can fully substitute for the two-dimensional ledger**. Under the multi-objective view of §4.1: this "reversal" is a **sign change of the equal-weight product-scalarized total order**, not a reversal of Pareto dominance (incomparable points have no dominance to reverse). See §7.3 for the empirical design.
 
@@ -2262,7 +2262,7 @@ The horizontal axis is $\bar M$ (GB, average resident memory), the vertical axis
 
 In the L case, this plot alone suffices.
 
-> **Multi-objective view: Pareto partial order vs. scalarization (important)**: reducing $\bar M$ and reducing $\bar t$ are **two objectives**, forming a bi-objective problem; in the $(\bar M,\bar t)$ plane, dominance ( $\bar M_A\le\bar M_B$ **and** $\bar t_A\le\bar t_B$, with one strict) is only a **partial order**—many pairs are **incomparable**, with no natural total order. The five measured operating points of §7.5.1 are in fact all pairwise incomparable ($KV\_F16$ higher memory but lower latency, $KV\_Q8\_0$ the reverse); neither dominates the other. **The role of JMS is to inject a preference into this partial order and derive an actionable total order**: $\mathrm{JMS}=\bar M\cdot\bar t$ is an equal-weight Cobb–Douglas scalarization ( $\log\mathrm{JMS}=\log\bar M+\log\bar t$ ), encoding a preference for equal-rate relative exchange between memory and latency; iso-JMS hyperbolas are its **indifference curves**, and points crossing them are geometrically "incomparable points forcibly ordered by this preference." Hence the "ranking reversal" in this paper means precisely a **sign change of the scalarized total order across operating points**, not a reversal of Pareto dominance (which never held at these points). **Preferences are replaceable** (weighted sums, $\varepsilon$-constraints, different exponents) and conclusions may change with them—this is a value judgment that must be declared, not an objective truth; §9 lists it as a limitation. The diagnostic layer (this plot plus §4.2 stacked plots) retains the partial-order view without forcing a ranking, complementing JMS's scalarized choice: the former honestly shows "incomparable," the latter answers "which to pick under a given preference."
+> **Multi-objective view: Pareto partial order vs. scalarization (important)**: reducing $\bar M$ and reducing $\bar t$ are **two objectives**, forming a bi-objective problem; in the $(\bar M,\bar t)$ plane, dominance ( $\bar M_A\le\bar M_B$ **and** $\bar t_A\le\bar t_B$, with one strict) is only a **partial order**—many pairs are **incomparable**, with no natural total order. The five measured operating points of §7.5.1 are in fact all pairwise incomparable ($KV\_F16$ higher memory but lower latency, $KV\_Q8\_0$ the reverse); neither dominates the other. **The role of JMS is to inject a preference into this partial order and derive an actionable total order**: $\mathrm{JMS}=\bar M\cdot\bar t$ is an equal-weight product scalarization (log form $\log\mathrm{JMS}=\log\bar M+\log\bar t$, same functional shape as Cobb–Douglas preferences but with exponent sum 2 rather than 1), encoding a preference for equal-rate relative exchange between memory and latency; iso-JMS hyperbolas are its **indifference curves**, and points crossing them are geometrically "incomparable points forcibly ordered by this preference." Hence the "ranking reversal" in this paper means precisely a **sign change of the scalarized total order across operating points**, not a reversal of Pareto dominance (which never held at these points). **Preferences are replaceable** (weighted sums, $\varepsilon$-constraints, different exponents) and conclusions may change with them—this is a value judgment that must be declared, not an objective truth; §9 lists it as a limitation. The diagnostic layer (this plot plus §4.2 stacked plots) retains the partial-order view without forcing a ranking, complementing JMS's scalarized choice: the former honestly shows "incomparable," the latter answers "which to pick under a given preference."
 
 
 ### 4.2 NL-JMS Diagnosis: Two-Axis Plot + Stacked Decomposition Plot + Pulse Profile
@@ -2283,7 +2283,7 @@ In the L case, this plot alone suffices.
 
 ### 4.3 Division of Labor Between Diagnosis and Ranking
 
-- **Ranking**: use JMS (or HEM) to give a unique ordering, answering "which one to choose";
+- **Ranking**: use JMS (or HEM) to give an actionable ordering under a stated preference, answering "which one to choose" (preference dependence: §4.1);
 - **Diagnosis**: use the two-axis/stacked plots to give structure, answering "where the problem lies".
 
 The two cannot substitute for each other: ranking gives the conclusion, diagnosis gives the direction.
@@ -2513,7 +2513,7 @@ The cost-layer properties in §7.1–§7.3 above were only self-validated by ana
 
 **Key licensing statement**: llama.cpp (MIT) and Ollama (MIT) are both permissively licensed, the Qwen2.5 weights are Apache 2.0, and the full experimental code (Appendix A) is Apache 2.0—satisfying the constraint of "free for closed-source commercial use, with no payment required for the code."
 
-#### 7.5.1 Ranking Reversal: Single-Point Metrics Conflict Throughout, JMS Gives a Unique and Reversing Ranking
+#### 7.5.1 Ranking Reversal: Single-Point Metrics Conflict Throughout, the Scalarized Order Changes Sign with $L$
 
 The comparison schemes are two KV cache precisions with the same weights: $KV\_F16$ (full-precision resident: high memory, low latency) and $KV\_Q8\_0$ (quantized resident: low memory, with a latency penalty from dequantization). Sweeping over context lengths $L\in\{1024,2048,3072,4096,6144\}$, each point was repeated 6 times. The results are as follows ($\bar M$ in GB, $\bar t$ in ms/tok, JMS in GB·s/tok, with errors as 95% confidence radii):
 
@@ -2536,7 +2536,7 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 1. **Single-point metrics conflict throughout (structural evidence of ranking reversal)**: At all five operating points, ranking by $\bar M$ always favors $KV\_Q8\_0$ (lower memory), while ranking by $\bar t$ always favors $KV\_F16$ (lower latency). The two single-point metrics give **completely opposite** orderings—this is a real replication of Property 2's assertion that "no single-point metric can substitute for the two-dimensional ledger," and the conflict is structural, not noise-dependent.
 
    > **Pareto reading**: under §4.1's multi-objective view, all five operating points are **pairwise Pareto-incomparable** ($KV\_F16$ higher memory but lower latency; $KV\_Q8\_0$ the reverse; neither dominates)—there is no objective total order. JMS is the total order derived after injecting the equal-weight product preference; its sign change with $L$ is what this paper calls "ranking reversal"—not a dominance reversal but a **preference-scalarized choice flip**. Under other preferences (e.g., weighted sums) the flip point may move.
-2. **JMS gives a unique ranking and a reversal**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GB) while the quantization latency penalty is amortized away (0.87→0.09 ms/tok), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant"—it decreases with $L$; the reversal is jointly driven by "widening memory gap + shrinking latency penalty."
+2. **JMS gives a definite ranking under the equal-weight preference, which changes sign with $L$**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GB) while the quantization latency penalty is amortized away (0.87→0.09 ms/tok), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant"—it decreases with $L$; the reversal is jointly driven by "widening memory gap + shrinking latency penalty."
 3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" is a robust qualitative conclusion; regarding JMS we can only state that "the sample mean difference changes sign between the two nominal points 3072 and 4096" (Δ×1000 from +0.527 to −0.180)—a sample-level observation, not a statistical inference of a population reversal; the crossing point cannot be precisely asserted at the 95% level**. Inferring a population reversal would require interleaved runs, paired records, and a test of the precision×length interaction. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
 
 ![Grouped bar comparison (English)](figures/en_bar.svg)
@@ -2609,7 +2609,7 @@ To respond to the principle that "no conclusion rests on a single piece of evide
 
 **(2) Directional consistency across configuration families.** Three independent configuration sweeps (weight quantization, KV precision, concurrency amortization) jointly exhibit the following JMS behaviors, with none contradicting them:
 - All "double-win" configurations with "memory↓ and latency↓" (weight quantization Q4 vs Q8) have monotonically lower JMS—consistent with the definition;
-- All exchange configurations with "memory↓ but latency↑" ($KV\_Q8\_0$ vs $KV\_F16$) show conflicting single-point metrics while JMS gives a unique ranking that reverses with $L$—confirming Property 2;
+- All exchange configurations with "memory↓ but latency↑" ($KV\_Q8\_0$ vs $KV\_F16$) show conflicting single-point metrics while JMS gives a definite ranking under the equal-weight preference that changes sign with $L$—confirming Property 2;
 - All "amortization" configurations (concurrency $B\uparrow$) have throughput gains automatically entering the JMS denominator, with JMS decreasing monotonically—confirming §7.5.3.
 
 **(3) Cross-corroboration among criteria.** The JMS curve crossing in Figure 1 and the operating points crossing the iso-JMS hyperbolas in Figure 3 characterize the same reversal phenomenon from two independent perspectives—"numeric-curve" and "geometric-two-axis"; they corroborate each other rather than being redundant repetitions of the same source.
