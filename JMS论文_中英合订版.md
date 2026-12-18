@@ -4,12 +4,14 @@
 
 > **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
 
+> **版本说明（v3.2 应用与边界版）**：本版在 v3.1 基础上做四类增补——①补两条边界结果：固定池下 JMS 与吞吐同序（$\mathrm{JMS}=P/R$，§3 性质 2 边界情形）与合批算例（性质 7，JMS 与槽位轮次类口径可区分）；②新增 §4.4 两条可操作阈值（工具等待缓存释放 $\Delta A=mw-A_{restore}$、容量筛查 $R\,J_{KV}\le C$）与 §7.8 三步应用实验设计；③全文内存单位统一为 GiB（1 GiB = 1024³ B，与代码口径一致），并订正四处表述（$\pm$ 为 2×SE、时延惩罚非单调、JMS 为逐次比值均值、含协议等待的 66.2% 口径给出裁剪值 49.6%）；④修正 §3.4 死引用与历史说明旧编号，附录补收 `run_experiment.py`。
+
 > **版本说明（v3.1 工程复核版）**：本版在 v3 基础上补三处工程复核缺口——①峰值口径与积分口径的辨析（$M_{peak}\cdot\bar t$ 是上界代理而非 JMS）、②memory–time 积分的两种分母语义区分（$JMS_{KV}$ 按 token 归一 vs $\eta$ 按容量-时间归一）、③样本级采样升级协议（双通道/事件注入/分辨率判据/同源时间），把「事件级采样」从原则落成可执行步骤。正文与结论不变，许可不变。
 > **历史版本说明（v3 实证增强版）**：该版在结构重排版基础上新增真实硬件实证——§7.5（M5 上 llama.cpp 判优反转与 NL-JMS 三项分解实测）、§7.6（多组独立配置交叉验证）、§7.7（Apple MLX LM 独立引擎交叉验证）、附录 A（全部测量/实验/绘图代码，Apache 2.0 许可）。配套 16 张中英双语图表见 `figures/`。
 >
-> **历史版本说明**：本版为结构重排后的完整稿。相比前版：(a) 补齐 ④⑤——判优反转的实证化实验设计（§9.3）与 JMS 测量不确定度传播（§7.4）；(b) 全文按"定义 → 性质 → 诊断 → 框架 → 协议 → 证据 → 边界"重排，消除章节交错；(c) 新增 §1.3 阅读导引与全文结构图，解决章节过多导致的迷失感。
+> **历史版本说明**：本版为结构重排后的完整稿。相比前版：(a) 补齐 ④⑤——判优反转的实证化实验设计（§7.3）与 JMS 测量不确定度传播（§6.6）；(b) 全文按"定义 → 性质 → 诊断 → 框架 → 协议 → 证据 → 边界"重排，消除章节交错；(c) 新增 §1.3 阅读导引与全文结构图，解决章节过多导致的迷失感。
 
-**摘要** — 长链路 LLM 推理（长上下文、Agent 多轮循环、推理模型长思维链）的成本由内存占用与执行时长共同决定，二者在 kv-cache 全生命周期中强耦合：缓存常驻抬高显存、按步重算或按需读取抬升时长，二者之间存在此消彼长的兑换关系。现有度量口径各自只覆盖一个侧面：显存峰值看不见兑换、时延类指标不显内存、GB-seconds 类资源-时间积缺少 token 归一的跨配置可比性与长链路判优分析。本文以**焦耳内存秒（Joule-Memory-Second, JMS）**为核心判据，给出一套面向长链路 LLM 推理的成本度量、诊断与分层评价框架。成本层以 $\mathrm{JMS}=\bar M\cdot\bar t$（单 token 平均驻留内存 GB × 单 token 平均时延 s/token）判优并以双轴归因；针对稀疏语义（压缩点/读取点）破坏连续近似的情形，将 JMS 分为**线性（L-JMS）**与**非线性（NL-JMS）**两支，以后者的"稳态+脉冲+兑换惩罚"三项观测式分解刻画内存↔时间↔质量的兑换；比较层以随工作点参数化的 Roofline 双上界曲面 $\mathrm{HCM}(\omega)$ 与沿轨迹积分的 $\mathrm{HUR}$ 实现跨硬件、跨质量场景下的同类软件比较，综合优值 HEM 汇聚硬件利用、成本与质量三个正交维度。本文证明：JMS 与单点指标非等价、存在判优反转、可分解、且能记账稀疏兑换；并给出 JMS 的测量不确定度传播关系与标准化测量协议。仿真验证了成本层性质与跨口径一致性；真实硬件实测（Apple M5）在 llama.cpp 上复现了判优反转与三项分解，并用独立的 MLX LM 引擎复核了 JMS 随上下文增长的趋势；实测还暴露了 L/NL 判据在"脉冲小、兑换大"负载下的不足。本文的贡献不在于首创"内存×时间"积——该思想在 GB-seconds、EDP 等先例中已有——而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
+**摘要** — 长链路 LLM 推理（长上下文、Agent 多轮循环、推理模型长思维链）的成本由内存占用与执行时长共同决定，二者在 kv-cache 全生命周期中强耦合：缓存常驻抬高显存、按步重算或按需读取抬升时长，二者之间存在此消彼长的兑换关系。现有度量口径各自只覆盖一个侧面：显存峰值看不见兑换、时延类指标不显内存、GB-seconds 类资源-时间积缺少 token 归一的跨配置可比性与长链路判优分析。本文以**焦耳内存秒（Joule-Memory-Second, JMS）**为核心判据，给出一套面向长链路 LLM 推理的成本度量、诊断与分层评价框架。成本层以 $\mathrm{JMS}=\bar M\cdot\bar t$（单 token 平均驻留内存 GiB × 单 token 平均时延 s/token）判优并以双轴归因；针对稀疏语义（压缩点/读取点）破坏连续近似的情形，将 JMS 分为**线性（L-JMS）**与**非线性（NL-JMS）**两支，以后者的"稳态+脉冲+兑换惩罚"三项观测式分解刻画内存↔时间↔质量的兑换；比较层以随工作点参数化的 Roofline 双上界曲面 $\mathrm{HCM}(\omega)$ 与沿轨迹积分的 $\mathrm{HUR}$ 实现跨硬件、跨质量场景下的同类软件比较，综合优值 HEM 汇聚硬件利用、成本与质量三个正交维度。本文证明：JMS 与单点指标非等价、存在判优反转、可分解、且能记账稀疏兑换；并给出 JMS 的测量不确定度传播关系与标准化测量协议、两条可操作的应用阈值（工具等待缓存释放与容量筛查）以及合批反例。仿真验证了成本层性质与跨口径一致性；真实硬件实测（Apple M5）在 llama.cpp 上复现了判优反转与三项分解，并用独立的 MLX LM 引擎复核了 JMS 随上下文增长的趋势；实测还暴露了 L/NL 判据在"脉冲小、兑换大"负载下的不足。本文的贡献不在于首创"内存×时间"积——该思想在 GB-seconds、EDP 等先例中已有——而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
 ---
 
@@ -61,24 +63,26 @@
 
 | 符号 | 含义 | 单位 |
 |---|---|---|
-| $M(t)$ | 时刻 $t$ 的模型+KV+激活驻留内存 | GB |
+| $M(t)$ | 时刻 $t$ 的模型+KV+激活驻留内存 | GiB |
 | $T$ | 生成 $N$ 个 token 的端到端时长 | s |
 | $N$ | 生成的总 token 数（不含 prompt） | tok |
-| $\bar M$ | 平均驻留内存 $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
+| $\bar M$ | 平均驻留内存 $=\frac{1}{T}\int_0^T M(t)dt$ | GiB |
 | $\bar t$ | 单 token 平均时延 $=T/N$ | s/tok |
 | $S$ | 权重+KV 每 token 读取字节数 | B/tok |
 | $B_{op}$ | 工作点 $\omega$ 下有效访存带宽 | B/s |
 | $\mathrm{TPUT}$ | 实测吞吐 | tok/s |
 
+> **单位约定**：本文内存单位记 GiB（1 GiB = 1024³ B），与 RSS 采样及配套代码一致（代码标识符沿用 `GB` 字样，如 `M_bar_GB`、`area_GBs`，实为 GiB）；与云计费常用十进制 `GB`（10⁹ B）相差约 7.4%，跨口径引用须换算。"GB-seconds" 作为先例名称保留原写法。
+
 ### 2.2 JMS 定义
 
 **焦耳内存秒（JMS）**：端到端生成 $N$ 个 token 过程中，单位 token 的平均驻留内存与单位 token 平均时延之积：
 
-$$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\mathrm{GB}}\cdot\underbrace{\frac{T}{N}}_{\mathrm{s/tok}}\qquad[\mathrm{GB\cdot s/tok}]$$
+$$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\mathrm{GiB}}\cdot\underbrace{\frac{T}{N}}_{\mathrm{s/tok}}\qquad[\mathrm{GiB\cdot s/tok}]$$
 
-**量纲闭合**：$\bar M=\frac{1}{T}\int_0^T M(t)dt$ 为平均驻留内存（GB），$\bar t=\frac{T}{N}$ 为单 token 平均时延（s/tok），二者相乘得 $[\mathrm{GB}]\cdot[\mathrm{s/tok}]=[\mathrm{GB\cdot s/tok}]$。等价于 $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$——即"整条链路的内存-时间积分按生成 token 数归一"，语义为**平均每生成一个 token 所占用（并持续持有）的内存-时间量**。
+**量纲闭合**：$\bar M=\frac{1}{T}\int_0^T M(t)dt$ 为平均驻留内存（GiB），$\bar t=\frac{T}{N}$ 为单 token 平均时延（s/tok），二者相乘得 $[\mathrm{GiB}]\cdot[\mathrm{s/tok}]=[\mathrm{GiB\cdot s/tok}]$。等价于 $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$——即"整条链路的内存-时间积分按生成 token 数归一"，语义为**平均每生成一个 token 所占用（并持续持有）的内存-时间量**。
 
-> **单位说明**：本文采用 $\mathrm{GB\cdot s/tok}$（每 token 内存-秒），不采用 $\mathrm{GB\cdot s/tok^2}$。后者源于把 $\bar M$ 误写作 GB/tok 再与 s/tok 相乘，但 $\bar M$ 是时间平均的驻留内存（GB），本身不含 token 维度，仅 $\bar t$ 含 token 归一。$\mathrm{GB\cdot s/tok^2}$ 会引入"token 平方"这一物理意义不明的量纲，故不取。
+> **单位说明**：本文采用 $\mathrm{GiB\cdot s/tok}$（每 token 内存-秒），不采用 $\mathrm{GiB\cdot s/tok^2}$。后者源于把 $\bar M$ 误写作 GiB/tok 再与 s/tok 相乘，但 $\bar M$ 是时间平均的驻留内存（GiB），本身不含 token 维度，仅 $\bar t$ 含 token 归一。$\mathrm{GiB\cdot s/tok^2}$ 会引入"token 平方"这一物理意义不明的量纲，故不取。
 
 > **与"峰值×单 token 时延"口径的辨析（工程复核补充）**：常见的简化记法 $M_{\text{peak}}\cdot\bar t$（峰值驻留内存 × 单 token 时延）**不是** JMS，而是它的一个上界代理。由 $\bar M=\frac{1}{T}\int_0^T M(t)dt\le M_{\text{peak}}$ 知该代理恒不小于真值；当 $M(t)$ 近似恒定（L-JMS 常驻场景）二者接近，而当轨迹存在压缩点/读取脉冲（NL-JMS）时，峰值会同时高估常驻段、漏记脉冲的时空与兑换惩罚，偏差方向不确定。因此**跨平台/跨配置判优必须用 $\frac{1}{N}\int M(t)dt$，不得用峰值代理替代**；峰值只保留作显存容量硬约束（§5.2）的判据。这一区分是后续把 JMS 接入推理引擎实践时的前提——引擎侧的"峰值 RSS × 秒/token"读数只能当粗略参照，不能当 JMS 报出。
 
@@ -98,7 +102,7 @@ $$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\math
 
 $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{稳态段}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{脉冲时空}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{兑换惩罚}}$$
 
-其中 $\Delta t_{xfer}=T-N\bar t_{steady}$ 为兑换时间残差。三项由轨迹事后归因得到，不预测触发时机（详见 §3.4）。**归因的实现方式**：脉冲项与兑换项由轨迹独立算出，稳态段作为「闭合残差」由 $\mathrm{JMS}_{direct}-\text{脉冲}-\text{兑换}$ 反推，以保证三项之和恒等于直接积分；在稳态基线恒定的理想情形下它等于 $M_0\bar t_{steady}$（实测两者相差 <0.1%）。这是「事后归因」而非「三项各自独立测量」，不声称能分离因果。
+其中 $\Delta t_{xfer}=T-N\bar t_{steady}$ 为兑换时间残差。三项由轨迹事后归因得到，不预测触发时机（详见 §3 性质 5 与 §4.2）。**归因的实现方式**：脉冲项与兑换项由轨迹独立算出，稳态段作为「闭合残差」由 $\mathrm{JMS}_{direct}-\text{脉冲}-\text{兑换}$ 反推，以保证三项之和恒等于直接积分；在稳态基线恒定的理想情形下它等于 $M_0\bar t_{steady}$（实测两者相差 <0.1%）。这是「事后归因」而非「三项各自独立测量」，不声称能分离因果。
 
 **切换判据**：定义脉冲面积占比 $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$，当 $\pi>\pi_0$（建议 $\pi_0=0.05$，需按负载标定）时走 NL-JMS，否则走 L-JMS。$\pi_0$ 为经验阈值，文中给出的是建议值而非标定结果。
 >
@@ -112,29 +116,31 @@ $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text
 
 ### 性质 1（量纲闭合与可分解）
 
-JMS 可分解为两个可独立观测、独立优化的因子：内存因子 $\bar M$（GB，平均驻留内存）与时延因子 $\bar t$（s/tok，单 token 平均时延）。两因子量纲正交，分别对应"占多少显存"与"花多少时间"，乘积得 $\mathrm{GB\cdot s/tok}$ 总账。这使归因成为可能：总成本变化可精确拆分到两个因子上。
+JMS 可分解为两个可独立观测、独立优化的因子：内存因子 $\bar M$（GiB，平均驻留内存）与时延因子 $\bar t$（s/tok，单 token 平均时延）。两因子量纲正交，分别对应"占多少显存"与"花多少时间"，乘积得 $\mathrm{GiB\cdot s/tok}$ 总账。这使归因成为可能：总成本变化可精确拆分到两个因子上。
 
-> **关于双轴诊断图的轴口径**：定义量为 $\bar M=\frac{1}{T}\int_0^T M(t)dt$（GB）与 $\bar t=\frac{T}{N}$（s/tok），$\mathrm{JMS}=\bar M\cdot\bar t$，单位 $\mathrm{GB\cdot s/tok}$。双轴图横轴取 $\bar M$（GB）、纵轴取 $\bar t$（s/tok），则等 JMS 线即双曲线 $\bar M\cdot\bar t=\mathrm{const}$，四象限归因成立。本文此前把横轴写作"GB/token"系不严谨的习惯标签，现统一订正为 **GB（即 $\bar M$）**，全文定义与图轴自此使用同一套量纲，不再出现 token 平方或 GB/token 等衍标量纲。
+> **关于双轴诊断图的轴口径**：定义量为 $\bar M=\frac{1}{T}\int_0^T M(t)dt$（GiB）与 $\bar t=\frac{T}{N}$（s/tok），$\mathrm{JMS}=\bar M\cdot\bar t$，单位 $\mathrm{GiB\cdot s/tok}$。双轴图横轴取 $\bar M$（GiB）、纵轴取 $\bar t$（s/tok），则等 JMS 线即双曲线 $\bar M\cdot\bar t=\mathrm{const}$，四象限归因成立。本文此前把横轴写作"GiB/token"系不严谨的习惯标签，现统一订正为 **GiB（即 $\bar M$）**，全文定义与图轴自此使用同一套量纲，不再出现 token 平方或 GiB/token 等衍标量纲。
 
 ### 性质 2（与单点指标非等价，存在判优反转）
 
 JMS 与其任一因子均非单调等价。构造两方案 A、B：
 
-- A：$\bar M_A=40$ GB，$\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
-- B：$\bar M_B=25$ GB，$\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
+- A：$\bar M_A=40$ GiB，$\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GiB·s/tok
+- B：$\bar M_B=25$ GiB，$\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GiB·s/tok
 
 按平均驻留内存 $\bar M$ 判优 A 劣于 B（40 > 25），按单 token 时延 $\bar t$ 判优 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；在该乘积判据下 JMS 给出确定判优：B 的总账更差（1.20 > 1.00）。此处两因子均取轨迹均值（非峰值）：**峰值只是单点、不参与 JMS 定义**，这正是性质 2 要说明的——任何单点（含峰值）都不能替代二维总账。
 
 **判优反转**：存在 $(\bar M,\bar t)$ 组合使单点指标排序与 JMS 排序相反。这是 JMS 不可替代性的核心证据——**任何单点指标都无法完整替代二维总账**。需按 §4.1 的多目标视角理解：这里的「反转」是**等权乘积标量化总序的变号**，不是 Pareto 支配关系的反转（不可比点之间本无支配）。实证化设计见 §7.3。
 
+> **边界情形（固定内存池）**：若各候选方案在同一窗口内都占用同一个固定池 $M(t)=P$（如统一预留），则 $\mathrm{JMS}=P\bar t=P/R$（$R=N/T$ 为吞吐），JMS 与吞吐严格同序、**不提供超出吞吐的增量信息**；JMS 的增量价值只在内存占用随策略变化（可压缩、可换出、可共享）时出现——单点吞吐看不见「省下的内存何时被谁占着」。故性质 2 的「非等价」是条件性的：它是负载与策略的函数，不是恒真。
+
 ### 性质 3（增长阶区分：总量口径 vs 每 token 口径）
 
 kv-cache 随上下文长度 $L$ 线性增长，总时长 $T$ 亦随 $L$ 增长。两种口径的增长阶不同：
 
-- 总量口径 $\int_0^T M(t)dt$（单位 GB·s）随 $L$ 呈**二次**增长：因 $M(t)\propto L$ 且 $T\propto L$，故 $\int Mdt\propto L^2$；
+- 总量口径 $\int_0^T M(t)dt$（单位 GiB·s）随 $L$ 呈**二次**增长：因 $M(t)\propto L$ 且 $T\propto L$，故 $\int Mdt\propto L^2$；
 - 每 token 口径 $\mathrm{JMS}=\int Mdt/N$ 随 $L$ 呈**线性**增长（$N$ 固定时）。
 
-> **量纲核对**：总量就是 $\int Mdt$（GB·s），不应再乘 $T$；此前写作 $\int Mdt\cdot T$ 会重复乘时间（GB·s²），系笔误。固定输出 $N$ 时，token 归一不改变关于 $L$ 的增长阶之差（总量 $O(L^2)$ vs JMS $O(L)$）。
+> **量纲核对**：总量就是 $\int Mdt$（GiB·s），不应再乘 $T$；此前写作 $\int Mdt\cdot T$ 会重复乘时间（GiB·s²），系笔误。固定输出 $N$ 时，token 归一不改变关于 $L$ 的增长阶之差（总量 $O(L^2)$ vs JMS $O(L)$）。
 
 **含义**：总量口径会把"长上下文天然更贵"误判为"该方案更差"，而把上下文长度的影响与方案本身的效率混在一起；JMS 的 token 归一口径剥离了长度效应，使跨长度比较公平。
 
@@ -144,7 +150,7 @@ kv-cache 随上下文长度 $L$ 线性增长，总时长 $T$ 亦随 $L$ 增长�
 
 $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 
-> **量纲核对**：$\int m_i(t)dt$ 的量纲为 GB·s，除以 $N$ 得 GB·s/tok，与 JMS 定义一致。此前版本误乘 $\frac{T}{N}$（s/tok），会得到 GB·s²/tok² 的错量纲（即 §2.2 明确否定的"token 平方"），现予订正。常驻模块 $m_i(t)=M_i$ 为常数，其贡献 $M_iT/N$ 自然包含在内。
+> **量纲核对**：$\int m_i(t)dt$ 的量纲为 GiB·s，除以 $N$ 得 GiB·s/tok，与 JMS 定义一致。此前版本误乘 $\frac{T}{N}$（s/tok），会得到 GiB·s²/tok² 的错量纲（即 §2.2 明确否定的"token 平方"），现予订正。常驻模块 $m_i(t)=M_i$ 为常数，其贡献 $M_iT/N$ 自然包含在内。
 
 ### 性质 5（稀疏兑换记账：NL-JMS 的三项分解）
 
@@ -168,13 +174,32 @@ $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 
 ---
 
+### 性质 7（与槽位轮次类口径的可区分性：合批反例）
+
+**问题**：以「KV 槽位×解码轮次」类工作量指标比较两种调度安排时，结果可能完全相同，而 JMS 能区分。
+
+**可手算算例**：两条请求，各 1 输入、2 输出，只计解码；每轮每条参与请求生成 1 token；本轮写入后槽位数为 $K$，该轮耗时 $1+K$，内存占用 $2+K$（2 为常驻权重），容量上限 8，均为归一化单位。
+
+| 安排 | 各轮 $K$ | 总时长 | 面积（$\int Mdt$） | JMS（面积 / 4 token） | 按预留容量 8 的 JMS |
+|---|---|---|---|---|---|
+| 依次完成 | 2, 3, 2, 3 | 14 | $2(4\times3+5\times4)=64$ | 16 | $8\times14/4=28$ |
+| 同时合批 | 4, 6 | 12 | $6\times5+8\times7=86$ | 21.5 | $8\times12/4=24$ |
+
+两者 $\sum_k K_k=10$、交付 4 token，**槽位轮次都是 $10/4=2.5$，看不出差别**；JMS 按实际使用量区分 16 与 21.5，按预留量则 28 与 24 反转。机制：设总轮数为 $n$，
+$$\mathrm{JMS}=\frac{\sum_k (2+K_k)(1+K_k)}{4}=\frac{2n+3\sum_k K_k+\sum_k K_k^2}{4}.$$
+合批少两轮使第一项省 4，但平方项从 26 增至 52，净增 22——**当更满的轮次也更慢时，合批可同时缩短工期、增加实际占用面积**。若每轮恰好用时 1 且只计 KV，两种安排的槽位轮次与单位输出占用完全一致，仍看不出差别。故 JMS 与槽位轮次类指标一般不可互换；真实系统中可同步记录每轮时长与缓存量，检查二者是否一起增长。
+
+> **算例性质**：构造性演示（计数约定借鉴 Feng 等的槽位轮次，仿射步长借鉴 Ao 等的模型），色块面积不是实测 RSS，数值不代表任何 GPU 的性能。
+
+---
+
 ## 4. 诊断方法
 
 诊断的目标是回答"病在哪"——总成本偏高时，是内存怪、时延怪，还是兑换结构不合理。诊断方法随 L/NL 二分升级。
 
 ### 4.1 L-JMS 诊断：双轴散点图 + 四象限
 
-横轴 $\bar M$（GB，平均驻留内存），纵轴 $\bar t$（s/tok，单 token 平均时延），等 JMS 线为双曲线 $\bar M\cdot\bar t=\mathrm{const}$。四象限归因：
+横轴 $\bar M$（GiB，平均驻留内存），纵轴 $\bar t$（s/tok，单 token 平均时延），等 JMS 线为双曲线 $\bar M\cdot\bar t=\mathrm{const}$。四象限归因：
 
 | 位置 | 诊断 | 优化方向 |
 |---|---|---|
@@ -210,6 +235,20 @@ L 情形下这张图 alone 即足够。
 - **诊断**：用双轴图/堆叠图给出结构，回答"病在哪"。
 
 二者不可互相替代：判优给结论、诊断给方向。
+
+---
+
+### 4.4 应用：从诊断到可决策的阈值
+
+两条可直接用的推论（解析结果，待实验检验；实验设计见 §7.8）：
+
+**（1）工具等待期的缓存释放阈值**。请求暂停等待工具返回 $w$ 秒，独占可释放 KV $m$ GiB；立即释放并在恢复时重建到相同状态，额外占用缓存面积 $A_{restore}$。在其他请求与后续执行不受影响的简化条件下，释放相对保留节省的面积
+$$\Delta A=mw-A_{restore}.$$
+例：$m=2$ GiB、$A_{restore}=3$ GiB·s，须 $w>1.5$ s 才有面积收益；等 5 s 净省 7 GiB·s（若均交付 100 token，每 token 省 0.07 GiB·s）。该阈值只比较缓存占用；若重算使恢复后首个 token 迟到、违反 SLO，策略仍不合格。在线决策时可用同类历史调用的剩余等待时间估计 $w$，并在未参与估计的调用上检验；共享块只计释放后真正能归还池子的部分。
+
+**（2）容量可行性筛查**。同一窗口内 $R\,J_{KV}=M_{KV}\le C$（$R=N/T$）。留 20 GiB 给 KV、目标 400 tok/s 时，每 token 至多摊 0.05 GiB·s；若目标负载下仍需 0.06，平均需 24 GiB，已超预算；0.04 则平均 16 GiB，但仍须检查瞬时峰值。该式只作筛查：低负载测得的 $J_{KV}$ 不能直接外推到高负载（合批、排队、命中率会变），同窗恒等式本身没有预测能力。
+
+两条分别对应 NL-JMS 的「保留 vs 释放」与比较层的容量约束，把诊断落到决策。成本侧还可合并两维价格：总成本 $pT+qN\mathrm{JMS}$（$p$ 为每秒设备成本、$q$ 为每 GiB·s 内存机会成本），则 §3 性质 7 的合批在 $2p>22q$ 时更省、$2p<22q$ 时串行更省。
 
 ---
 
@@ -380,6 +419,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **判优的统计显著性**：两方案 A、B 判优时，若 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$（95% 置信），则判优结论显著；否则应报告"无显著差异"，不得强行排序。**这是"尺子"成为科学测量工具的关键**——给出结论时必须带置信度，避免在噪声范围内做区分。
 
+> **注（$k=2$ 与 $t$ 分布）**：$k=2$ 是扩展不确定度的通用约定（约 95% 覆盖）；小样本（如 $n=6$）严格按 $t$ 分布取 95% 半宽为 $2.571\times SE$，本文实测表按 $k=2$ 报告，故表中「95% 置信带」应读作约 90–95% 区间。逐点「不显著」的结论在两种口径下都成立（最大 $|\Delta|/SE \approx 1.07$，远小于 2）。
+
 **采样频率 → 置信区间**：对 10 Hz 采样、$T=60$ s 的典型长链路，$K=600$ 个样本，$\bar M$ 的标准误 $\approx \sigma_M/\sqrt{K_{eff}}$（$K_{eff}$ 为有效独立样本数，考虑自相关折减）。提高采样频率可降低 $u_M$，但超过内存子系统响应带宽后边际收益趋零。
 
 ---
@@ -428,19 +469,20 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证（§7.5.2；三项严格闭合） |
+| 性质 7（与槽位轮次类口径可区分） | 构造性算例 | ✅ 已验证（手算反例，§3 性质 7） |
 | 性质 6（判优一致性） | 命题证明 | ✅ 已证明（附软件利用率相同前提；§5.5 反例见复核） |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证 |
 | 不确定度传播 | 解析推导 | ✅ 已给出 |
 
 ### 7.5 M5 实测：判优反转与 NL-JMS 三项分解（本版新增实证）
 
-前述 §7.1–§7.3 的成本层性质仅经解析式自验证，比较层与 NL-JMS 曾标注为"待验证"。本节在真实硬件上补齐 NL-JMS（比较层因需跨硬件仍待验证）：在 Apple M5 MacBook Air（10 核 CPU / 16 GB 统一内存 / macOS arm64）上，用 **llama.cpp**（b13368，Metal 后端）实测，模型为 Apache 2.0 许可的 Qwen2.5-1.5B-Instruct。测量口径严格遵循 §6：$M(t)$ 经 `libproc.proc_pidinfo` 以 10 Hz 采样进程 RSS（统一内存架构下 RSS 即驻留内存），逐 token 时间戳经 SSE 流式端点采集，$\bar M=\int M dt/T$、$\bar t=T/N$、$\mathrm{JMS}=\int M dt/N$，每个工作点重复 3–6 次并按 §6.6 给出 95% 置信带。
+前述 §7.1–§7.3 的成本层性质仅经解析式自验证，比较层与 NL-JMS 曾标注为"待验证"。本节在真实硬件上补齐 NL-JMS（比较层因需跨硬件仍待验证）：在 Apple M5 MacBook Air（10 核 CPU / 16 GiB 统一内存 / macOS arm64）上，用 **llama.cpp**（b13368，Metal 后端）实测，模型为 Apache 2.0 许可的 Qwen2.5-1.5B-Instruct。测量口径严格遵循 §6：$M(t)$ 经 `libproc.proc_pidinfo` 以 10 Hz 采样进程 RSS（统一内存架构下 RSS 即驻留内存），逐 token 时间戳经 SSE 流式端点采集，$\bar M=\int M dt/T$、$\bar t=T/N$、$\mathrm{JMS}=\int M dt/N$，每个工作点重复 3–6 次并按 §6.6 给出 95% 置信带（表中 $\pm$ 为 $k=2$ 的 2×SE 区间；$n=6$ 时严格 $t$ 分布 95% 需 2.571×SE，详见 §6.6 注）。表中 JMS 为逐次运行 JMS 的样本均值（每次运行先算 $\int Mdt/N$ 再求均值），与均值之积 $\bar M\cdot\bar t$ 相差 ≤0.3%（如并发 $B{=}4$ 处 0.011520 对 0.011552）；§2.2 的恒等式对单次运行精确成立。
 
 **关键合法性说明**：llama.cpp（MIT）与 Ollama（MIT）均为宽松许可，Qwen2.5 权重为 Apache 2.0，全套实验代码（附录 A）为 Apache 2.0——满足"可免费闭源商用、无需为代码付费"的约束。
 
 #### 7.5.1 判优反转：单点指标全程冲突，JMS 的标量化排序随 $L$ 变号
 
-对照方案为同一权重的两种 KV cache 精度：$KV\_F16$（全精度常驻：内存高、时延低）与 $KV\_Q8\_0$（量化常驻：内存低、反量化带来时延惩罚）。沿上下文长度 $L\in\{1024,2048,3072,4096,6144\}$ 扫描，每点重复 6 次。结果如下（$\bar M$ 单位 GB，$\bar t$ 单位 ms/tok，JMS 单位 GB·s/tok，误差为 95% 置信半径）：
+对照方案为同一权重的两种 KV cache 精度：$KV\_F16$（全精度常驻：内存高、时延低）与 $KV\_Q8\_0$（量化常驻：内存低、反量化带来时延惩罚）。沿上下文长度 $L\in\{1024,2048,3072,4096,6144\}$ 扫描，每点重复 6 次。结果如下（$\bar M$ 单位 GiB，$\bar t$ 单位 ms/tok，JMS 单位 GiB·s/tok；误差为 2×SE 即 $k=2$ 扩展不确定度区间，$n=6$ 时约 90% 置信、偏乐观，严格 $t$ 分布 95% 为 2.571×SE，见 §6.6 注）：
 
 | $L$ | $\bar M_{F16}$ | $\bar t_{F16}$ | $\mathrm{JMS}_{F16}$ | $\bar M_{Q8}$ | $\bar t_{Q8}$ | $\mathrm{JMS}_{Q8}$ | 单点冲突 |
 |---|---|---|---|---|---|---|---|
@@ -454,14 +496,14 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **图 1** 判优反转：两量化方案 JMS 随上下文长度交叉。蓝线 $KV\_F16$、红线 $KV\_Q8\_0$，浅带为 95% 置信带，黄色竖带为排序交叉区。
 
-> **图的定位分工**：同硬件、同质量的纯软件比对用三张图协同完成——$\bar M$ 图（单位 GB）与 $\bar t$ 图（单位 s/tok）是**诊断图**，回答"成本偏高是内存怪还是时延怪"；JMS 图（单位 GB·s/tok）是**判优图**，回答"选谁"。三者信息冗余（$\mathrm{JMS}=\bar M\times\bar t$，JMS 图不含独立新信息，只提供排序便利），故不得把三张图当作三份独立证据。主判优以 §4.1 的双轴散点图（等 JMS 双曲线）为准。JMS 图上**灰色空心点标 "ns"** 表示该工作点两方案差异未达 95% 显著，按 §6.6 不得强行排序。量纲统一为：$\bar M$ 用 GB（非 GB/tok），$\bar t$ 用 s/tok，$\mathrm{JMS}$ 用 GB·s/tok。
+> **图的定位分工**：同硬件、同质量的纯软件比对用三张图协同完成——$\bar M$ 图（单位 GiB）与 $\bar t$ 图（单位 s/tok）是**诊断图**，回答"成本偏高是内存怪还是时延怪"；JMS 图（单位 GiB·s/tok）是**判优图**，回答"选谁"。三者信息冗余（$\mathrm{JMS}=\bar M\times\bar t$，JMS 图不含独立新信息，只提供排序便利），故不得把三张图当作三份独立证据。主判优以 §4.1 的双轴散点图（等 JMS 双曲线）为准。JMS 图上**灰色空心点标 "ns"** 表示该工作点两方案差异未达 95% 显著，按 §6.6 不得强行排序。量纲统一为：$\bar M$ 用 GiB（非 GiB/tok），$\bar t$ 用 s/tok，$\mathrm{JMS}$ 用 GiB·s/tok。
 
 **观测到的三条证据**：
 
 1. **单点指标全程冲突（判优反转的结构性证据）**：在全部 5 个工作点上，按 $\bar M$ 判优恒为 $KV\_Q8\_0$ 更优（内存更低），按 $\bar t$ 判优恒为 $KV\_F16$ 更优（时延更低）。两个单点指标给出**完全相反**的排序——这正是性质 2 断言的"任何单点指标都无法替代二维总账"的真实复现，且冲突是结构性的、不依赖噪声。
 
    > **Pareto 判读**：按 §4.1 的多目标视角，这 5 个工作点上两方案**全部 Pareto 不可比**（$KV\_F16$ 内存高却时延低、$KV\_Q8\_0$ 反之，谁也不支配谁）——不存在客观的总序。JMS 是注入等权乘积偏好后导出的总序，其随 $L$ 变号即本文所称「判优反转」；这不是支配关系反转，而是**偏好标量化下的选择翻转**。若换用其他偏好（如加权和），翻转点可能移动。
-2. **JMS 在等权偏好下给出确定排序且随 $L$ 变号**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GB）、同时量化时延惩罚被摊薄（0.87→0.09 ms/tok），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，实测是随 $L$ 递减的——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
+2. **JMS 在等权偏好下给出确定排序且随 $L$ 变号**：$L\le3072$ 时 $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$（F16 优），$L\ge4096$ 时 $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$（Q8 优），交叉点位于 $L\approx3072\!-\!4096$ 之间。这把 §7.3 的"实证化设计"落成了真实曲线：随 KV 内存差被长度放大（0.007→0.081 GiB；非单调，3072 处有回落）、同时量化时延惩罚整体收窄（0.87→0.09 ms/tok；非单调，1024→2048 由 0.87 升至 1.18 后回落），两个效应同向叠加把 Q8 的总账从劣势推向优势，两方案的 JMS 轨迹穿越等 JMS 双曲线。**注意**：时延惩罚并非「近似恒定」，也非逐点单调（1024→2048 由 0.87 升至 1.18 ms/tok，其后回落）——反转由「内存差扩大 + 时延惩罚缩小」共同驱动。
 3. **严格的不确定性纪律**：按 §6.6 的显著性判据 $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ 检验，**逐点 JMS 差值均未达 95% 显著**（交叉区附近差值最小、最不显著）。因此本文的诚实结论是：**"单点冲突"是稳健的定性结论；就 JMS 而言，我们只能说"样本均值差在 3072 与 4096 两个标称点之间变号"（Δ×1000 从 +0.527 变为 −0.180），这是样本层面的观察，不是总体反转的统计推断；交叉点位置在 95% 置信水平下不可精确断言**。若要推断总体反转，须随机交错运行两方案、保留配对记录并检验精度×长度的交互作用。这一"不强行在噪声内排序"的克制，恰是 §6.6 要求尺子带置信度的意义所在，也说明后续需更多重复次数以收窄置信带。
 
 ![分组柱状对比（中文）](figures/zh_bar.svg)
@@ -476,7 +518,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 按 §2.3 的切换判据，用一次含冷启动、热请求与长 prefill 脉冲的真实请求序列采 $M(t)$（20 Hz），并按性质 5 做三项观测式分解。**分解严格遵守 §2.3 的退化一致性：三项之和恒等于直接积分 $\mathrm{JMS}=\frac{1}{N}\int M dt$**（脚本内置断言，闭合残差为 0）。取稳态基线 $M_0=\min_t M(t)$（权重常驻水平），脉冲项为 $\int\max(0,M-M_0)dt/N$，兑换时间残差按论文原始定义 $\Delta t_{xfer}=T-N\bar t_{steady}$ 计算：
 
-| 项 | 符号 | 实测值（GB·s/tok） | 占比 |
+| 项 | 符号 | 实测值（GiB·s/tok） | 占比 |
 |---|---|---|---|
 | 稳态段 | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.013959 | 32.8% |
 | 脉冲时空 | $\int M_{pulse}dt/N$ | 0.000442 | 1.0% |
@@ -485,9 +527,11 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 > **显示舍入说明**：表中三项各自四舍五入到 6 位，显示值相加为 0.042582，与合计行 0.042581 相差 $10^{-6}$，属逐项舍入累积；精确闭合由未舍入值保证（脚本 `closure_check=0`）。
 
-其中 $M_0=1.2551$ GB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
+其中 $M_0=1.2551$ GiB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GiB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GiB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
 
-**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GB·s 的脉冲时空。
+**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GiB·s 的脉冲时空。脉冲项本轮仅占 1.0%（小模型 prefill 的内存脉冲有限），是否走 NL 分支取决于负载；$\pi$ 判据（此处 $\pi\approx0.010<\pi_0=0.05$，紧邻 L-JMS 边界）须按负载标定。
+
+> **口径说明（含协议等待）**：上述窗口 $T=2.686$ s 含请求间 3 次 0.3 s 的固定等待（§9.10(c)）。按 marks 与 wall_s 裁剪掉等待后：$T'=1.788$ s、$\int Mdt=2.274$ GiB·s、$\mathrm{JMS}'=0.02842$ GiB·s/tok、$\Delta t_{xfer}'=0.898$ s，兑换项 $0.014095$（占 **49.6%**）、稳态项 $0.013883$（48.9%）、脉冲项不变（1.6%）。**扣除协议等待后兑换惩罚仍为主导（约 49.6%）**，「兑换惩罚占大头、π 判据不足」的结论方向不变；66.2% 是含等待口径的读数，裁剪值更接近请求执行本身的成本结构。裁剪积分按请求窗口对 RSS 轨迹线性插值估计，属近似。
 
 > **实证暴露的判据不足（重要）**：本轮脉冲面积占比 $\pi=\int M_{pulse}dt/\int M dt=0.0354/3.4065\approx0.010<\pi_0=0.05$，按 §2.3 的单一 $\pi$ 判据应走 L-JMS；但兑换惩罚项却占总账的 66.2%。若真按判据切到 L-JMS（$\bar M\bar t$，不含兑换项），将系统性漏掉这 66.2% 的成本。这说明 **§2.3 仅用 $\pi$ 判 L/NL 是不充分的**：存在"脉冲小、兑换大"的负载（本轮即是一例），其成本结构是非线性的，却被 $\pi$ 误判为线性。修正方向是判据同时看脉冲与兑换残差，例如以 $\max(\pi,\ \Delta t_{xfer}/T)$ 与阈值比较（本轮 $\Delta t_{xfer}/T=1.796/2.686\approx0.67\gg0.05$，应判 NL）。这是实测对框架本身的反哺，作者据此建议把 §2.3 判据升级为双条件；在升级前，本节的分解按"L 为 NL 的特例、退化一致性保证三项恒等式成立"的最低假设呈现——**三项恒等式本身不依赖 L/NL 归类，始终成立**，这也是我们敢在 $\pi<\pi_0$ 时仍展示三项分解的理由。
 
@@ -501,7 +545,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 ![三项占比横向条形图（中文）](figures/zh_share.svg)
 
-**图 5** NL-JMS 三项占比横向条形图，兑换惩罚占 66.2% 为主导项。
+**图 5** NL-JMS 三项占比横向条形图，兑换惩罚占 66.2% 为主导项（含协议等待口径；裁剪后 49.6%，见 §7.5.2 口径说明）。
 
 ![M(t) 内存剖面图（中文）](figures/zh_profile.svg)
 
@@ -509,7 +553,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 #### 7.5.3 并发摊销：JMS 自动记账吞吐收益
 
-为检验 §7.3 列出的另一对照组（大 batch 低时延优化），用 llama-server 并行 slot 扫描并发数 $B\in\{1,4,8\}$，每请求生成 96 token。结果：同一 $L=2048$ 下，$\mathrm{JMS}$ 从 $B{=}1$ 的 0.0194 单调降至 $B{=}8$ 的 0.0066（$\bar t$ 从 11.68 ms 摊薄到 3.85 ms/tok，$\bar M$ 仅从 1.663 升到 1.703 GB）。这说明 JMS 会把"一次前向覆盖多个 token"的吞吐收益自动记进成本分母，**单 token 时延与 JMS 在此维度的排序一致**——与 §7.5.1 的相反排序形成对照：当收益来自"内存↔时延兑换"（KV 精度）时单点指标冲突，当收益来自"摊销"（并发）时单点指标同向。这一区分本身即是 JMS 双轴归因的诊断价值。
+为检验 §7.3 列出的另一对照组（大 batch 低时延优化），用 llama-server 并行 slot 扫描客户端并发数 $B\in\{1,4,8\}$，每请求生成 96 个 SSE 非空文本块（近似作 token 计数，见 §9.10(a)）。结果：同一 $L=2048$ 下，$\mathrm{JMS}$ 从 $B{=}1$ 的 0.0194 降至 $B{=}8$ 的 0.0066（$\bar t$ 从 11.68 ms 摊薄到 3.85 ms/tok，$\bar M$ 仅从 1.663 升到 1.703 GiB）。这说明客户端并发提升带来的吞吐收益被 JMS 自动记进成本分母，**单 token 时延与 JMS 在此维度的排序一致**——与 §7.5.1 的相反排序形成对照：当收益来自"内存↔时延兑换"（KV 精度）时单点指标冲突，当收益来自"摊销"（并发）时单点指标同向。**两点限定**：其一，客户端并发数不等于 GPU 每步的实际批大小（服务端 slot 调度与连续合批会改变每步实际处理的请求数）；其二，整批窗口只说明总吞吐，不能说明某位用户的首 token 等待或完成时间是否缩短，后者须按请求级时间戳另测（见 §7.8 第一步）。此外 $L=512$ 的 $B{=}1$ 点为 $\bar t=22.96$ ms/tok、$\mathrm{JMS}=0.0302$，高于 $L=2048$ 同并发点（11.68 ms/tok、0.0194）；该点原因尚未查清（可能与短上下文下 prefill 固定开销占比、样本波动有关），本节结论只引 $L=2048$ 一列。
 
 ![并发摊销折线图（中文）](figures/zh_batch.svg)
 
@@ -524,6 +568,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 2（判优反转） | 构造性证明 | ✅ 已实证（单点冲突稳健；逐点 JMS 差未达 95% 显著） |
 | 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；兑换惩罚占 66.2%） |
+| 性质 7（与槽位轮次类口径可区分） | 构造性算例 | ✅ 已验证（手算反例，§3 性质 7） |
 | 性质 6（判优一致性） | 命题证明 | ✅ 已证明（附软件利用率相同前提；§5.5 反例见复核） |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证（单设备无法跨硬件） |
 | 不确定度传播 | 解析推导 | ✅ 已给出 + 实测置信带 |
@@ -558,13 +603,36 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 2048 | 0.0168 | 0.0107 | 1.57× |
 | 4096 | 0.0223 | 0.0155 | 1.45× |
 
-**结论**：两个独立引擎的 JMS 曲线都随上下文长度**单调上升**，且上升的相对幅度高度一致（512→4096：llama.cpp 增长 1.52 倍，MLX 增长 1.78 倍）。绝对值差异（1.45–1.70 倍）来自量化方案与运行时内存口径不同（MLX 4-bit 权重驻留约 0.72 GB，llama.cpp Q4 server 进程约 1.2 GB），这**恰恰印证了论文比较层的论点**：跨引擎/跨配置的裸 JMS 不可直接比较，须经归一化——该差异本身即为 HUR 类归一化必要性的实证注脚，而非对成本层性质的否定。
+**结论**：两个独立引擎的 JMS 曲线都随上下文长度**单调上升**，且上升的相对幅度高度一致（512→4096：llama.cpp 增长 1.52 倍，MLX 增长 1.78 倍）。绝对值差异（1.45–1.70 倍）来自量化方案与运行时内存口径不同（MLX 4-bit 权重驻留约 0.72 GiB，llama.cpp Q4 server 进程约 1.2 GiB），这**恰恰印证了论文比较层的论点**：跨引擎/跨配置的裸 JMS 不可直接比较，须经归一化——该差异本身即为 HUR 类归一化必要性的实证注脚，而非对成本层性质的否定。
 
 由此，**JMS 随上下文长度单调上升的增长阶行为**在两个独立推理栈上得到复现，**不是孤证**。但须明确本节的能力边界：MLX 脚本只扫描一个 4-bit 配置的三个长度，**能够复核的是增长趋势，不能复核 §7.5.1 的 KV 精度排序反转**——后者需要在 MLX 上分别测量两种 KV 精度并重复扫描，列为后续工作。此外本节与 §7.5–§7.6 均为 M5 单设备、Qwen2.5-1.5B 单模型族的结果，跨硬件比较层（HCM/HUR）的实测仍是明确列出的后续工作。
 
 ![MLX 交叉验证对比图（中文）](figures/zh_crossengine.svg)
 
 **图 8** 两独立引擎（llama.cpp / MLX LM）的 JMS 随上下文长度曲线对比，趋势一致。
+
+---
+
+### 7.8 应用验证的实验设计（待做，尚无实机结果）
+
+**待检假设**：能否先用分阶段 JMS 发现缓存滞留，再依据诊断改动策略，让更多任务按时完成？
+
+**第一步：用现有 M5 脚本校准测量。** 固定 8 个服务槽位，同一组 8 条请求在零时刻同时入队。方案甲每次放行 4 条、第一组结束后再放第二组；方案乙一次放行 8 条；第二组的排队时间从零时刻计。固定输入、解码设置与初始缓存状态，预热后成对重复，每对随机决定先后顺序。用未舍入的时长均值与各档已报告 JMS 均值外推的待检估计（**仅估计，非结果**）：
+
+| 安排 | 输出块数 | 整批用时 / s | RSS 面积 / GiB·s |
+|---|---|---|---|
+| 两组各 4 条 | 768 | 5.172 | 8.848 |
+| 一组 8 条 | 768 | 2.954 | 5.034 |
+
+原先两档用时的样本标准差分别为 1.412 s 与 1.376 s，且每档只有 4 次，故须重测。须保存每条请求的到达、首个输出与完成时间（同一时钟），采样覆盖窗口两端再裁切积分，并以引擎实际交付的 token 数核对分母；拿不到块级记录时只报告进程占用，不把差额归给 KV。
+
+**第二步：让同一次等待碰上两种流量。** 选一批带工具调用的任务，回放相同的工具结果与延迟：对照组一直保留缓存，实验组按 §4.4 的阈值决定是否释放。锁定阈值后，在新任务上分别回放两种到达序列——第一种让其他请求在等待期内到达，第二种让它们在等待期后到达——每种序列内两组看到完全相同的请求。记录每块大小、分配与归还时刻以及请求状态变化，重建占用曲线；共享块去重后按预填充、生成、等待、恢复等阶段互斥分摊，保留失败与重试的开销。对比每对回放的等待面积、恢复面积以及每个成功任务的总面积，报告配对差值与置信区间。
+
+**第三步：和更简单的策略比一次。** 再加一组固定超时释放的策略；用同一批历史任务分别选好超时值与面积阈值，在未见过的负载上检验。重点比较等待时长接近、可释放缓存大小差异很大的请求，直接检验「知道缓存大小后，能否做得比单看时间更好」。
+
+**判读规则**：先保留峰值不超预算的方案；预先固定质量门槛与首 token 及后续输出的时延目标；在相同观察时长内比较每分钟按时且合格的任务数。若等待面积下降、恢复代价可控，且繁忙时达标数超过两组对照，即获得可复核的应用证据；若只省面积，就只报告资源节省；若固定超时同样有效，部署时优先选简单方案。
+
+> 接口提示：第二步需要引擎级缓存事件，可参考 DeepInfer 的共享块处理；服务目标参见 Zhong 等，DistServe（OSDI 2024）。本页为实验方案，尚无对应的实机结果。
 
 ---
 
@@ -579,8 +647,13 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 | 各类 KV Cache 量化/压缩 | 减内存、可能有损 | 稀疏语义场景，NL-JMS + Q 覆盖 |
 | 推理时延基准（TTFT/TPOT） | 单点时延 | JMS 的非等价性对象（性质 2） |
 | 调度理论 / Smith's Rule（WSPT, Smith 1956） | 双资源下的最优排序规则 | 与 JMS 的领域交叉：见下方说明 |
+| KV 缓存工作量度量（Feng 等槽位轮次；Ao 等 WAIT；Li 等 LYREO） | 槽位×轮次、按缓存总长估步时、按时长加权 | 相邻口径：不含每轮时长或只作估计；JMS 含时长，性质 7 给出可区分反例 |
+| 缓存保留/丢弃/换出核算（Abhyankar 等 InferCept） | 三种缓存策略的代价核算 | 保留代价 = 等待时长×保留缓存量，对应 NL-JMS 的等待面积 |
+| 批量调度与共享块管理（Wu 等 DualPath；DeepInfer） | 预填充时间预算、解码显存检查、共享块 | JMS 作为其效果的统一度量 |
 
 > **与调度问题的关系（领域交叉）**：JMS 在两类资源（内存、时间）间做权衡取舍，与调度/资源分配问题在方法论上有类比性（非严格同构）——都是"在给定偏好下，对候选对象做排序"的决策问题。调度理论有经典的最优规则（如 Smith's Rule / WSPT：按处理时间与权重之比排序，最小化加权完工时间之和），它**先显式给定权重、再求最优排序**；JMS 则以等权乘积隐式固定了偏好、再据总账排序（§4.1）。两者的关键差别正是**偏好是显式还是隐式**：JMS 的偏好藏在度量里，Smith 类规则的偏好是输入参数。这一对照说明：JMS 提供了"先有可比尺子、再谈偏好"的起点，而"给定偏好求最优"属调度理论；把两者结合——为 JMS 引入显式权重或经济学价值函数（承认内存与时间在约束不同时价值不同）——是值得推进的方向（§9、§10）。
+
+> **与缓存调度度量的关系**：相邻工作给出三类可对照的口径——按「KV 槽位×解码轮次」计工作量（Feng 等，定义 1 与引理 1）、按参与本轮计算的缓存总长度估计单步耗时（Ao 等 WAIT，式 (1)–(2)）、按时长加权并单列峰值约束（Li 等 LYREO，式 (13)–(16)）。它们与 JMS 都以缓存占用为核心，但槽位轮次不含每轮时长，同一槽位轮次可对应不同的内存-时间；JMS 把时长取回来，并在性质 7 给出二者分歧的可手算反例。工程侧的对照是：InferCept（Abhyankar 等）对保留、丢弃、换出三种策略分别核算，其中「保留」的代价恰为等待时长×保留缓存量，正是 NL-JMS 的等待面积；DualPath（Wu 等，§§6.1–6.2）在预填充给注意力计算分配时间预算、在解码检查剩余显存，并兼顾序列数与 token 数；DeepInfer 源码中缓存池大小与已分配块比例可分开观察，前者回答预留多少、后者帮助估计请求占用，二者同池、相加会重复计量（提交 cdd32f0）。把 JMS 的分阶段记账接在这些接口上，即得 §4.4 的释放阈值与 §7.8 的实验设计。
 
 **定位**：JMS 不声称首创"资源×时间"积。贡献在于把该思想做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
@@ -610,6 +683,10 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 11. **标量化偏好与偏序损失（数学定位）**：JMS 在 $(N,T)$ 固定时是 $M(t)$ 的有界线性泛函（§2.2），把无限维轨迹压成一维；作为判据，它是双目标 $(\bar M,\bar t)$ 的**等权乘积标量化**（§4.1），隐含内存与时延等比兑换的偏好。实测工作点全部 Pareto 不可比（§7.5.1），不存在客观总序；JMS 的总序依赖该偏好，**换偏好（加权和、$\varepsilon$-约束、不同指数）结论可能变**，本文未做偏好敏感性分析。诊断层（§4）保留偏序视角供读者自行判断，但"判优反转"须理解为标量化下的选择翻转，而非支配关系反转。**一个度量拥有良好的数学性质，并不自动赋予它决策上的最优性**：有界线性、量纲闭合使 JMS 成为稳定可复算的尺子，但"哪种偏好是对的"是度量之外的价值判断。作者不声称 JMS 是唯一正确的偏好，只声称它在资源账本语义下稳定、可复算、且比单点指标更少误判。 **后续方向**：引入显式权重或经济学价值函数（承认内存与时间的价值随约束而变），并借鉴调度理论（Smith's Rule 类规则）在给定偏好下求最优排序——详见 §8 与 §10。
 
+12. **批次窗口的读法**：§7.5.3 的窗口是整个批的窗口，JMS 按总输出归一；客户端并发数不等于 GPU 每步的实际批大小，整批窗口也不能说明单用户的首 token 等待或完成时间。比较单用户时延须另设指标（TTFT／完成时间），见 §7.8。
+
+13. **应用层尚未实测**：§4.4 的缓存释放阈值 $\Delta A=mw-A_{restore}$ 与容量筛查 $R\,J_{KV}\le C$ 是解析推论；§7.8 的估计来自历史均值外推（原两档用时标准差 1.41 s / 1.38 s，每档 4 次），不是结果。工具等待场景还需引擎级缓存事件（共享块去重与分摊规则），当前 llama.cpp 无 KV 逐出钩子。
+
 ---
 
 ## 10. 结论
@@ -623,9 +700,11 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 本文证明：JMS 与单点指标非等价、存在判优反转、可分解、能记账稀疏兑换，且同硬件、同质量、软件利用率相同时比较层与成本层判优一致（该命题经复核补充了必要前提，§5.5）。
 
+边界方面，§3 性质 2 补上固定池 $M(t)=P$ 时 $\mathrm{JMS}=P/R$ 与吞吐同序的条件性边界，性质 7 以合批反例给出 JMS 与槽位轮次类口径可区分的证据；§4.4 给出工具等待期缓存释放阈值与容量筛查两条应用推论（解析待验）。
+
 主要贡献不在于首创"内存×时间"积，而在于把它做成面向长链路 LLM 推理的 token 归一口径、判优/归因分层、L/NL 二分、测量学与同类硬件比较框架。
 
-后续工作：**比较层的跨硬件实测**（HCM/HUR 归一化，§7.5 的单设备无法完成）、有损 KV 逐出型 NL-JMS 的真实轨迹验证、L/NL 判据升级为双条件（§7.5.2 的实测发现）、判优反转曲线的高重复置信带收窄、**显式偏好建模（经济学价值函数 / 归一化极小极大）与调度理论（Smith's Rule 类最优规则）的结合**、$Q$ 与压缩保真度映射标定、与能耗账本的联合度量，以及面向 Agent 长程规划的 JMS 优化目标。
+后续工作：**比较层的跨硬件实测**（HCM/HUR 归一化，§7.5 的单设备无法完成）、有损 KV 逐出型 NL-JMS 的真实轨迹验证、L/NL 判据升级为双条件（§7.5.2 的实测发现）、判优反转曲线的高重复置信带收窄、**显式偏好建模（经济学价值函数 / 归一化极小极大）与调度理论（Smith's Rule 类最优规则）的结合**、$Q$ 与压缩保真度映射标定、与能耗账本的联合度量、§7.8 的三步应用实验（配对随机、双到达序列、固定超时对照）与分阶段归属所需的引擎级缓存事件，以及面向 Agent 长程规划的 JMS 优化目标。
 
 
 ---
@@ -643,6 +722,7 @@ jms_experiment/
 ├── run_batch_exchange.py  # 并发摊销
 ├── run_nl_experiment.py   # NL-JMS 三项分解
 ├── run_mlx_crosscheck.py  # 独立引擎交叉验证（MLX LM）
+├── run_experiment.py      # 权重量化扫描（预备实验，§7.6）
 ├── plot_figures.py        # 绘图（中英双语）
 ├── smoke_test.py          # 全链路自检
 ├── models/                # llama.cpp GGUF + MLX 4-bit 权重
@@ -651,7 +731,7 @@ jms_experiment/
 └── figures/               # zh_*.svg / en_*.svg 共 16 张图
 ```
 
-复算顺序：① `python3 smoke_test.py` 自检；② 依次运行 `run_*.py` 生成 `data/*.json`；③ `python3 plot_figures.py` 生成 `figures/*.svg`。
+复算顺序：① `python3 smoke_test.py` 自检；② 依次运行 `run_*.py`（含 `run_experiment.py`，产出 `jms_sweep.json`）生成 `data/*.json`；③ `python3 plot_figures.py` 生成 `figures/*.svg`。
 
 ### A.1　`jms_core.py` —— 测量核心库：M(t) 采样（libproc）、逐 token SSE 计时、JMS 计算与不确定度
 
@@ -2092,6 +2172,161 @@ finally:
 
 ---
 
+### A.8　`run_experiment.py` —— 权重量化扫描（预备实验，§7.6）
+
+```python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
+"""
+run_experiment.py -- 判优反转实证（论文 §7.3）
+
+实验设计：
+  后端：llama.cpp llama-server（单进程，RSS 干净）
+  模型：Qwen2.5-1.5B-Instruct 的两种量化
+    - Q4_K_M：低内存
+    - Q8_0  ：高内存（权重量化更粗），作为权重量化对照组
+  工作点：上下文长度 L ∈ {512, 1024, 2048, 4096}
+  每个工作点重复 R 次，算 JMS ± 95% 置信带
+  观测：两方案 JMS 随 L 的曲线是否交叉（判优反转）
+
+输出：data/jms_sweep.json
+"""
+
+import json
+import os
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from jms_core import RSSSampler, generate_llamacpp, compute_jms, summarize
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
+os.makedirs(DATA, exist_ok=True)
+
+MODEL_DIR = os.environ.get("JMS_MODEL_DIR", os.path.join(HERE, "models"))
+SERVER_BIN = os.environ.get("JMS_SERVER_BIN", "llama-server")
+PORT = int(os.environ.get("JMS_PORT", "8080"))
+BASE = f"http://127.0.0.1:{PORT}"
+N_PREDICT = int(os.environ.get("JMS_N", "128"))
+REPEATS = int(os.environ.get("JMS_REPEATS", "3"))
+
+# (名称, gguf 文件) —— 运行时按实际下载情况填充
+VARIANTS = [
+    ("Q4_K_M", "qwen2.5-1.5b-instruct-q4_k_m.gguf"),
+    ("Q8_0", "qwen2.5-1.5b-instruct-q8_0.gguf"),
+]
+CONTEXTS = [512, 1024, 2048, 4096]
+
+
+def wait_server(timeout=90):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            urllib.request.urlopen(BASE + "/health", timeout=2).read()
+            return True
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+
+def make_prompt(n_tokens):
+    """用可复现的填充文本构造近似固定长度的 prompt。"""
+    unit = "The quick brown fox jumps over the lazy dog. "  # ~10 tokens
+    reps = max(1, n_tokens // 10)
+    return (unit * reps)[: n_tokens * 4] + "\n\nQuestion: Summarize the above.\nAnswer:"
+
+
+def start_server(gguf, ctx):
+    import subprocess
+
+    path = os.path.join(MODEL_DIR, gguf)
+    # llama.cpp 官方二进制需带 DYLD_LIBRARY_PATH 指向解包目录
+    llama_dir = os.path.join(HERE, "bin", "llama-b13368")
+    env = os.environ.copy()
+    env["DYLD_LIBRARY_PATH"] = llama_dir + ":" + env.get("DYLD_LIBRARY_PATH", "")
+    env["NO_PROXY"] = "127.0.0.1,localhost"
+    env["no_proxy"] = "127.0.0.1,localhost"
+    cmd = [
+        SERVER_BIN,
+        "-m", path,
+        "-c", str(max(ctx + N_PREDICT + 64, 512)),
+        "--port", str(PORT),
+        "--host", "127.0.0.1",
+        "-ngl", "99",          # Metal 全 offload
+        "-t", "8",
+    ]
+    log = open(os.path.join(DATA, "server.log"), "a")
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
+    return proc, log
+
+
+def stop_server(proc, log):
+    proc.terminate()
+    try:
+        proc.wait(timeout=15)
+    except Exception:
+        proc.kill()
+    log.close()
+    time.sleep(1.0)
+
+
+def main():
+    results = {"meta": {
+        "device": "Apple M5, 10 cores, 16 GB unified memory, macOS arm64",
+        "backend": "llama.cpp llama-server (Metal)",
+        "n_predict": N_PREDICT, "repeats": REPEATS,
+        "contexts": CONTEXTS, "models": [v[0] for v in VARIANTS],
+    }, "runs": []}
+
+    for name, gguf in VARIANTS:
+        path = os.path.join(MODEL_DIR, gguf)
+        if not os.path.exists(path):
+            print(f"[SKIP] 模型文件不存在: {path}", file=sys.stderr)
+            continue
+        for ctx in CONTEXTS:
+            print(f"[RUN] {name} ctx={ctx}")
+            proc, log = start_server(gguf, ctx)
+            if not wait_server():
+                print("[ERROR] server 未就绪", file=sys.stderr)
+                stop_server(proc, log)
+                continue
+            prompt = make_prompt(ctx)
+            runs = []
+            for r in range(REPEATS):
+                with RSSSampler(proc.pid, hz=10.0) as sampler:
+                    t0 = time.perf_counter()
+                    stamps, _ = generate_llamacpp(BASE, prompt, N_PREDICT)
+                # 采样器退出后 samples 已定稿
+                rec = compute_jms(sampler.samples, stamps, t0)
+                runs.append(rec)
+                print(f"  rep{r+1}: M={rec['M_bar_GB']:.3f}GB "
+                      f"t={rec['t_bar_s_tok']*1000:.2f}ms JMS={rec['JMS']:.4f}")
+            summary = summarize(runs)
+            results["runs"].append({
+                "variant": name, "ctx": ctx,
+                "summary": summary,
+                "raw": runs,
+            })
+            stop_server(proc, log)
+
+    out = os.path.join(DATA, "jms_sweep.json")
+    with open(out, "w") as f:
+        json.dump(results, f, indent=2)
+    print(f"[DONE] {out}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+---
+
 # ═══════════════════════════════════════════
 #  ENGLISH EDITION  /  英文版
 # ═══════════════════════════════════════════
@@ -2102,12 +2337,14 @@ finally:
 
 > **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
 
+> **Version Note (v3.2, applications-and-boundaries edition)**: this edition adds four kinds of material on top of v3.1—(i) two boundary results: the fixed-pool case where JMS is co-monotone with throughput ($\mathrm{JMS}=P/R$, §3 Property 2 boundary) and the batching counterexample (Property 7, separating JMS from slot-round-type metrics); (ii) §4.4 with two operational thresholds (tool-wait cache-release $\Delta A=mw-A_{restore}$ and capacity screening $R\,J_{KV}\le C$) and §7.8 with a three-step application experiment design; (iii) all memory units unified to GiB (1 GiB = 1024³ B, matching the code), plus four wording fixes ($\pm$ is 2×SE; the latency penalty is non-monotone; JMS is the mean of per-run ratios; the 66.2% figure is qualified by the protocol-wait convention, with a clipped value of 49.6%); (iv) the dead §3.4 reference and stale numbers in the historical notes corrected, and `run_experiment.py` added to the appendix.
+
 > **Version Note (v3.1, engineering-review edition)**: this edition adds three engineering-review gap fixes to v3—(i) the distinction between the peak proxy $M_{peak}\cdot\bar t$ and the integral definition of JMS, (ii) the semantics of the two denominators for a memory–time integral ($JMS_{KV}$ normalized by tokens vs $\eta$ normalized by capacity-time), and (iii) a sample-level sampling upgrade protocol (dual channel / event injection / resolution criterion / single clock source), turning event-level sampling from a principle into executable steps. Main text and conclusions are unchanged; licensing is unchanged.
 > **Historical Version Note (v3, empirically enhanced edition)**: that edition added real-hardware empirical results on top of the structurally rearranged layout—§7.5 (measured ranking reversal and three-term NL-JMS decomposition with llama.cpp on the M5), §7.6 (cross-validation across multiple independent configurations), §7.7 (independent-engine cross-validation with Apple MLX LM), and Appendix A (all measurement, experimentation, and plotting code, Apache 2.0 licensed). The 16 accompanying bilingual (Chinese–English) figures are in `figures/`.
 >
-> **Historical Version Note**: This edition is the complete manuscript after structural rearrangement. Compared with the previous edition: (a) items ④ and ⑤ have been added—the empirical experimental design for ranking reversal (§9.3) and JMS measurement uncertainty propagation (§7.4); (b) the entire text has been rearranged according to "definition → properties → diagnosis → framework → protocol → evidence → boundaries," eliminating interleaved sections; (c) §1.3 (reading guide) and a full-text structure diagram have been added to address the sense of being lost caused by the large number of sections.
+> **Historical Version Note**: This edition is the complete manuscript after structural rearrangement. Compared with the previous edition: (a) items ④ and ⑤ have been added—the empirical experimental design for ranking reversal (§7.3) and JMS measurement uncertainty propagation (§6.6); (b) the entire text has been rearranged according to "definition → properties → diagnosis → framework → protocol → evidence → boundaries," eliminating interleaved sections; (c) §1.3 (reading guide) and a full-text structure diagram have been added to address the sense of being lost caused by the large number of sections.
 
-**Abstract** — The cost of long-chain LLM inference (long contexts, multi-turn agent loops, and long chains of thought in reasoning models) is jointly determined by memory footprint and execution duration, which are strongly coupled throughout the lifecycle of the kv-cache: keeping the cache resident raises GPU memory usage, while step-by-step recomputation or on-demand retrieval increases duration, giving rise to a this-for-that exchange relationship between the two. Existing measurement conventions each cover only one facet: peak GPU memory cannot see the exchange, latency-type metrics do not reveal memory, and resource–time products such as GB-seconds lack token-normalized cross-configuration comparability and long-chain ranking analysis. This paper takes the **Joule-Memory-Second (JMS)** as its central criterion and presents a framework for cost measurement, diagnosis, and hierarchical evaluation tailored to long-chain LLM inference. At the cost layer, ranking is performed via $\mathrm{JMS}=\bar M\cdot\bar t$ (average resident memory per token in GB × average latency per token in s/token) with two-axis attribution; to handle cases where sparse semantics (compression points/retrieval points) break the continuity approximation, JMS is split into **linear (L-JMS)** and **nonlinear (NL-JMS)** branches, with the latter's observational three-term decomposition of "steady segment + pulse + exchange penalty" characterizing the memory↔time↔quality exchange. At the comparison layer, a workload-parameterized Roofline dual upper-bound surface $\mathrm{HCM}(\omega)$ and a trajectory-integrated $\mathrm{HUR}$ enable like-for-like software comparison across hardware and quality scenarios, while the composite figure of merit HEM aggregates three orthogonal dimensions: hardware utilization, cost, and quality. This paper proves that JMS is nonequivalent to single-point metrics, admits ranking reversals, is decomposable, and can account for sparse exchanges; it further presents the measurement uncertainty propagation relation for JMS and a standardized measurement protocol. Simulations validate the cost-layer properties and cross-convention consistency; real-hardware measurements (Apple M5) replicate the ranking reversal and the three-term decomposition with llama.cpp, and corroborate the growth trend of JMS with context length using an independent MLX LM engine; the measurements also expose an insufficiency of the L/NL criterion for "small-pulse, large-exchange" workloads. The contribution of this paper does not lie in pioneering the "memory × time" product—this idea already exists in precursors such as GB-seconds and EDP—but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
+**Abstract** — The cost of long-chain LLM inference (long contexts, multi-turn agent loops, and long chains of thought in reasoning models) is jointly determined by memory footprint and execution duration, which are strongly coupled throughout the lifecycle of the kv-cache: keeping the cache resident raises GPU memory usage, while step-by-step recomputation or on-demand retrieval increases duration, giving rise to a this-for-that exchange relationship between the two. Existing measurement conventions each cover only one facet: peak GPU memory cannot see the exchange, latency-type metrics do not reveal memory, and resource–time products such as GB-seconds lack token-normalized cross-configuration comparability and long-chain ranking analysis. This paper takes the **Joule-Memory-Second (JMS)** as its central criterion and presents a framework for cost measurement, diagnosis, and hierarchical evaluation tailored to long-chain LLM inference. At the cost layer, ranking is performed via $\mathrm{JMS}=\bar M\cdot\bar t$ (average resident memory per token in GiB × average latency per token in s/token) with two-axis attribution; to handle cases where sparse semantics (compression points/retrieval points) break the continuity approximation, JMS is split into **linear (L-JMS)** and **nonlinear (NL-JMS)** branches, with the latter's observational three-term decomposition of "steady segment + pulse + exchange penalty" characterizing the memory↔time↔quality exchange. At the comparison layer, a workload-parameterized Roofline dual upper-bound surface $\mathrm{HCM}(\omega)$ and a trajectory-integrated $\mathrm{HUR}$ enable like-for-like software comparison across hardware and quality scenarios, while the composite figure of merit HEM aggregates three orthogonal dimensions: hardware utilization, cost, and quality. This paper proves that JMS is nonequivalent to single-point metrics, admits ranking reversals, is decomposable, and can account for sparse exchanges; it further presents the measurement uncertainty propagation relation for JMS and a standardized measurement protocol, two operational application thresholds (cache release during tool waits and capacity screening), and a batching counterexample. Simulations validate the cost-layer properties and cross-convention consistency; real-hardware measurements (Apple M5) replicate the ranking reversal and the three-term decomposition with llama.cpp, and corroborate the growth trend of JMS with context length using an independent MLX LM engine; the measurements also expose an insufficiency of the L/NL criterion for "small-pulse, large-exchange" workloads. The contribution of this paper does not lie in pioneering the "memory × time" product—this idea already exists in precursors such as GB-seconds and EDP—but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
 
 ---
 
@@ -2159,24 +2396,26 @@ This paper is organized into four layers, which readers may select according to 
 
 | Symbol | Meaning | Unit |
 |---|---|---|
-| $M(t)$ | model + KV + activation resident memory at time $t$ | GB |
+| $M(t)$ | model + KV + activation resident memory at time $t$ | GiB |
 | $T$ | end-to-end duration of generating $N$ tokens | s |
 | $N$ | total number of generated tokens (excluding the prompt) | tok |
-| $\bar M$ | average resident memory $=\frac{1}{T}\int_0^T M(t)dt$ | GB |
+| $\bar M$ | average resident memory $=\frac{1}{T}\int_0^T M(t)dt$ | GiB |
 | $\bar t$ | average latency per token $=T/N$ | s/tok |
 | $S$ | bytes read per token for weights + KV | B/tok |
 | $B_{op}$ | effective memory bandwidth at operating point $\omega$ | B/s |
 | $\mathrm{TPUT}$ | measured throughput | tok/s |
 
+> **Unit convention**: memory is measured in GiB (1 GiB = 1024³ B), matching RSS sampling and the companion code (identifiers such as `M_bar_GB` and `area_GBs` keep the old "GiB" spelling but denote GiB); this differs from decimal `GB` (10⁹ B) used in cloud billing by about 7.4%, so cross-convention citations must be converted. "GB-seconds" is retained as the proper name of the billing precedent.
+
 ### 2.2 Definition of JMS
 
 **Joule-Memory-Second (JMS)**: the product of the average resident memory per token and the average latency per token over the end-to-end generation of $N$ tokens:
 
-$$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\mathrm{GB}}\cdot\underbrace{\frac{T}{N}}_{\mathrm{s/tok}}\qquad[\mathrm{GB\cdot s/tok}]$$
+$$\mathrm{JMS}=\bar M\cdot\bar t=\underbrace{\frac{\int_0^T M(t)\,dt}{T}}_{\mathrm{GiB}}\cdot\underbrace{\frac{T}{N}}_{\mathrm{s/tok}}\qquad[\mathrm{GiB\cdot s/tok}]$$
 
-**Dimensional closure**: $\bar M=\frac{1}{T}\int_0^T M(t)dt$ is the average resident memory (GB), and $\bar t=\frac{T}{N}$ is the average latency per token (s/tok); their product gives $[\mathrm{GB}]\cdot[\mathrm{s/tok}]=[\mathrm{GB\cdot s/tok}]$. This is equivalent to $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$—that is, "the memory–time integral over the entire chain normalized by the number of generated tokens," semantically meaning **the amount of memory–time occupied (and continuously held) per generated token, on average**.
+**Dimensional closure**: $\bar M=\frac{1}{T}\int_0^T M(t)dt$ is the average resident memory (GiB), and $\bar t=\frac{T}{N}$ is the average latency per token (s/tok); their product gives $[\mathrm{GiB}]\cdot[\mathrm{s/tok}]=[\mathrm{GiB\cdot s/tok}]$. This is equivalent to $\mathrm{JMS}=\frac{1}{N}\int_0^T M(t)dt$—that is, "the memory–time integral over the entire chain normalized by the number of generated tokens," semantically meaning **the amount of memory–time occupied (and continuously held) per generated token, on average**.
 
-> **Note on units**: This paper adopts $\mathrm{GB\cdot s/tok}$ (memory-seconds per token) and not $\mathrm{GB\cdot s/tok^2}$. The latter arises from mistakenly writing $\bar M$ as GB/tok and then multiplying by s/tok, but $\bar M$ is the time-averaged resident memory (GB) and contains no token dimension in itself; only $\bar t$ carries the token normalization. $\mathrm{GB\cdot s/tok^2}$ would introduce the ill-defined dimension of "token squared," so it is not adopted.
+> **Note on units**: This paper adopts $\mathrm{GiB\cdot s/tok}$ (memory-seconds per token) and not $\mathrm{GiB\cdot s/tok^2}$. The latter arises from mistakenly writing $\bar M$ as GiB/tok and then multiplying by s/tok, but $\bar M$ is the time-averaged resident memory (GiB) and contains no token dimension in itself; only $\bar t$ carries the token normalization. $\mathrm{GiB\cdot s/tok^2}$ would introduce the ill-defined dimension of "token squared," so it is not adopted.
 
 > **Distinction from the peak-times-latency proxy (engineering-review addendum)**: the common shorthand $M_{\text{peak}}\cdot\bar t$ (peak resident memory × average latency per token) is **not** JMS but an upper-bound proxy for it. Since $\bar M=\frac{1}{T}\int_0^T M(t)dt\le M_{\text{peak}}$, this proxy is never below the true value; the two nearly coincide when $M(t)$ is roughly constant (resident L-JMS), but with compression points or retrieval pulses (NL-JMS) the peak simultaneously overstates the resident segment and misses the pulse memory-time and exchange penalty, so the bias direction is undetermined. **Cross-platform/cross-configuration ranking must use $\frac{1}{N}\int M(t)dt$ and must not substitute the peak proxy**; peak memory is retained only as the hard capacity constraint (§5.2). This distinction is a prerequisite for bringing JMS into inference-engine practice: an engine-side "peak RSS × s/token" reading is a coarse reference, not a JMS figure.
 
@@ -2196,7 +2435,7 @@ Depending on whether $M(t)$ is approximately continuous, JMS splits into two bra
 
 $$\mathrm{NL\text{-}JMS}=\underbrace{\bar M_{steady}\cdot\bar t_{steady}}_{\text{steady}}+\underbrace{\frac{\int M_{pulse}(t)dt}{N}}_{\text{pulse}}+\underbrace{\bar M_{steady}\cdot\frac{\Delta t_{xfer}}{N}}_{\text{exchange}}$$
 
-where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The three terms are attributed post hoc from the trajectory and do not predict trigger timing (see §3.4). **Implementation of the attribution**: pulse and exchange are computed independently from the trajectory, while the steady term is back-solved as the "closure residual" $\mathrm{JMS}_{direct}-\text{pulse}-\text{exchange}$ to guarantee the three sum identically to the direct integral; with a constant steady baseline it equals $M_0\bar t_{steady}$ (measured difference <0.1%). This is "post-hoc attribution," not "three independently measured terms," and makes no causal-separation claim.
+where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The three terms are attributed post hoc from the trajectory and do not predict trigger timing (see §3, Property 5, and §4.2). **Implementation of the attribution**: pulse and exchange are computed independently from the trajectory, while the steady term is back-solved as the "closure residual" $\mathrm{JMS}_{direct}-\text{pulse}-\text{exchange}$ to guarantee the three sum identically to the direct integral; with a constant steady baseline it equals $M_0\bar t_{steady}$ (measured difference <0.1%). This is "post-hoc attribution," not "three independently measured terms," and makes no causal-separation claim.
 
 **Switching criterion**: Define the pulse-area fraction $\pi=\dfrac{\int M_{pulse}dt}{\int M(t)dt}$; when $\pi>\pi_0$ (suggested $\pi_0=0.05$, requiring workload-specific calibration) use NL-JMS, otherwise use L-JMS. $\pi_0$ is an empirical threshold, and the value given in this paper is a suggestion rather than a calibrated result.
 >
@@ -2210,29 +2449,31 @@ where $\Delta t_{xfer}=T-N\bar t_{steady}$ is the exchange-time residual. The th
 
 ### Property 1 (Dimensional Closure and Decomposability)
 
-JMS can be decomposed into two factors that can be observed and optimized independently: the memory factor $\bar M$ (GB, average resident memory) and the latency factor $\bar t$ (s/tok, average latency per token). The two factors are dimensionally orthogonal, corresponding respectively to "how much GPU memory is occupied" and "how much time is spent," with their product giving the $\mathrm{GB\cdot s/tok}$ ledger. This makes attribution possible: changes in total cost can be precisely split between the two factors.
+JMS can be decomposed into two factors that can be observed and optimized independently: the memory factor $\bar M$ (GiB, average resident memory) and the latency factor $\bar t$ (s/tok, average latency per token). The two factors are dimensionally orthogonal, corresponding respectively to "how much GPU memory is occupied" and "how much time is spent," with their product giving the $\mathrm{GiB\cdot s/tok}$ ledger. This makes attribution possible: changes in total cost can be precisely split between the two factors.
 
-> **On the axis convention of the two-axis diagnostic plot**: The defined quantities are $\bar M=\frac{1}{T}\int_0^T M(t)dt$ (GB) and $\bar t=\frac{T}{N}$ (s/tok), with $\mathrm{JMS}=\bar M\cdot\bar t$ in units of $\mathrm{GB\cdot s/tok}$. In the two-axis plot, the horizontal axis takes $\bar M$ (GB) and the vertical axis takes $\bar t$ (s/tok); the iso-JMS lines are then the hyperbolas $\bar M\cdot\bar t=\mathrm{const}$, and four-quadrant attribution holds. The paper previously wrote the horizontal axis as "GB/token," which was a careless habitual label; this is hereby uniformly corrected to **GB (i.e., $\bar M$)**. From here on, the definitions and plot axes throughout the paper use the same set of dimensions, and no derived dimensions such as token-squared or GB/token appear.
+> **On the axis convention of the two-axis diagnostic plot**: The defined quantities are $\bar M=\frac{1}{T}\int_0^T M(t)dt$ (GiB) and $\bar t=\frac{T}{N}$ (s/tok), with $\mathrm{JMS}=\bar M\cdot\bar t$ in units of $\mathrm{GiB\cdot s/tok}$. In the two-axis plot, the horizontal axis takes $\bar M$ (GiB) and the vertical axis takes $\bar t$ (s/tok); the iso-JMS lines are then the hyperbolas $\bar M\cdot\bar t=\mathrm{const}$, and four-quadrant attribution holds. The paper previously wrote the horizontal axis as "GiB/token," which was a careless habitual label; this is hereby uniformly corrected to **GiB (i.e., $\bar M$)**. From here on, the definitions and plot axes throughout the paper use the same set of dimensions, and no derived dimensions such as token-squared or GiB/token appear.
 
 ### Property 2 (Nonequivalence to Single-Point Metrics, Existence of Ranking Reversals)
 
 JMS is not monotonically equivalent to any of its factors. Consider two schemes A and B:
 
-- A: $\bar M_A=40$ GB, $\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
-- B: $\bar M_B=25$ GB, $\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
+- A: $\bar M_A=40$ GiB, $\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GiB·s/tok
+- B: $\bar M_B=25$ GiB, $\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GiB·s/tok
 
 By average resident memory $\bar M$, A is worse than B (40 > 25), while by per-token latency $\bar t$, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a definite ranking under the product criterion: B has the worse ledger (1.20 > 1.00). Both factors are trajectory means (not peaks): **the peak is a single point and does not enter the JMS definition**, which is exactly what Property 2 asserts—no single point (peak included) can replace the two-dimensional ledger.
 
 **Ranking reversal**: There exist $(\bar M,\bar t)$ combinations for which single-point metric rankings are opposite to the JMS ranking. This is the core evidence of JMS's irreplaceability—**no single-point metric can fully substitute for the two-dimensional ledger**. Under the multi-objective view of §4.1: this "reversal" is a **sign change of the equal-weight product-scalarized total order**, not a reversal of Pareto dominance (incomparable points have no dominance to reverse). See §7.3 for the empirical design.
 
+> **Boundary case (fixed memory pool)**: if all candidate schemes occupy the same fixed pool $M(t)=P$ within the window (e.g., a uniformly reserved pool), then $\mathrm{JMS}=P\bar t=P/R$ ($R=N/T$ is throughput), so JMS and throughput rank identically and **JMS adds no information beyond throughput**; JMS's incremental value appears only when memory occupancy varies with the strategy (compressible, swappable, shareable)—a single throughput number cannot see "when and by whom the saved memory is held". Thus the "nonequivalence" of Property 2 is conditional: a function of workload and strategy, not a universal law.
+
 ### Property 3 (Distinction in Growth Order: Aggregate Convention vs Per-Token Convention)
 
 The kv-cache grows linearly with context length $L$, and the total duration $T$ also grows with $L$. The two conventions differ in growth order:
 
-- The aggregate $\int_0^T M(t)dt$ (GB·s) grows **quadratically** in $L$: since $M(t)\propto L$ and $T\propto L$, $\int Mdt\propto L^2$;
+- The aggregate $\int_0^T M(t)dt$ (GiB·s) grows **quadratically** in $L$: since $M(t)\propto L$ and $T\propto L$, $\int Mdt\propto L^2$;
 - The per-token $\mathrm{JMS}=\int Mdt/N$ grows **linearly** in $L$ (for fixed $N$).
 
-> **Dimensional check**: the total is $\int Mdt$ (GB·s); multiplying by $T$ again is a typo (GB·s²). For fixed output $N$, token normalization does not change the growth-order difference (total $O(L^2)$ vs JMS $O(L)$).
+> **Dimensional check**: the total is $\int Mdt$ (GiB·s); multiplying by $T$ again is a typo (GiB·s²). For fixed output $N$, token normalization does not change the growth-order difference (total $O(L^2)$ vs JMS $O(L)$).
 
 **Implication**: The aggregate convention misjudges "long contexts are naturally more expensive" as "this scheme is worse," conflating the effect of context length with the scheme's own efficiency; JMS's token-normalized convention strips out the length effect, making cross-length comparison fair.
 
@@ -2242,7 +2483,7 @@ For module $i$: resident modules contribute $M_iT$; on-demand modules contribute
 
 $$\mathrm{JMS}=\frac{1}{N}\sum_i \int_0^T m_i(t)dt$$
 
-> **Dimensional check**: $\int m_i(t)dt$ has units GB·s; dividing by $N$ gives GB·s/tok, consistent with the definition of JMS. Earlier versions incorrectly multiplied by $\frac{T}{N}$ (s/tok), yielding the wrong GB·s²/tok² dimension (the "token squared" error explicitly rejected in §2.2); now corrected. For a resident module $m_i(t)=M_i$ is constant, whose contribution $M_iT/N$ is included naturally.
+> **Dimensional check**: $\int m_i(t)dt$ has units GiB·s; dividing by $N$ gives GiB·s/tok, consistent with the definition of JMS. Earlier versions incorrectly multiplied by $\frac{T}{N}$ (s/tok), yielding the wrong GiB·s²/tok² dimension (the "token squared" error explicitly rejected in §2.2); now corrected. For a resident module $m_i(t)=M_i$ is constant, whose contribution $M_iT/N$ is included naturally.
 
 ### Property 5 (Sparse Exchange Accounting: The Three-Term Decomposition of NL-JMS)
 
@@ -2266,13 +2507,32 @@ Under the same hardware and same quality, the comparison layer and the cost laye
 
 ---
 
+### Property 7 (Distinguishability from Slot-Round-Type Metrics: A Batching Counterexample)
+
+**Question**: when two scheduling arrangements are compared with a "KV slots × decode rounds" workload metric, they may give identical results, whereas JMS can tell them apart.
+
+**Hand-computable example**: two requests, each with 1 input and 2 outputs, decode only; in each round each participating request generates 1 token; after the write of the round the slot count is $K$, the round takes $1+K$, and memory occupancy is $2+K$ (2 is the resident weight), capacity 8, all in normalized units.
+
+| Arrangement | $K$ per round | Total time | Area ($\int Mdt$) | JMS (area / 4 tokens) | JMS at reserved capacity 8 |
+|---|---|---|---|---|---|
+| Sequential | 2, 3, 2, 3 | 14 | $2(4\times3+5\times4)=64$ | 16 | $8\times14/4=28$ |
+| Batched together | 4, 6 | 12 | $6\times5+8\times7=86$ | 21.5 | $8\times12/4=24$ |
+
+Both have $\sum_k K_k=10$ and deliver 4 tokens, so **both give $10/4=2.5$ slot-rounds and the metric cannot distinguish them**; JMS distinguishes 16 from 21.5 on actual usage, and reverses to 28 vs 24 on reserved capacity. Mechanism: with $n$ total rounds,
+$$\mathrm{JMS}=\frac{\sum_k (2+K_k)(1+K_k)}{4}=\frac{2n+3\sum_k K_k+\sum_k K_k^2}{4}.$$
+Batching saves two rounds (the first term drops by 4) but raises the square term from 26 to 52, a net +22—**when fuller rounds are also slower, batching can shorten the makespan while increasing the actual occupied area**. If every round took exactly 1 and only KV were counted, both arrangements would again give identical slot-rounds and per-output occupancy. Hence JMS and slot-round-type metrics are not interchangeable in general; in a real system, per-round duration and cache size can be logged together to check whether they rise together.
+
+> **Nature of the example**: a constructive demonstration (slot-round counting follows Feng et al.; affine step length follows Ao et al.'s model); block areas are not measured RSS and the numbers do not represent any GPU's measured performance.
+
+---
+
 ## 4. Diagnostic Methods
 
 The goal of diagnosis is to answer "where the problem lies"—when total cost is high, is it the memory's fault, the latency's fault, or an unreasonable exchange structure? Diagnostic methods are upgraded in line with the L/NL dichotomy.
 
 ### 4.1 L-JMS Diagnosis: Two-Axis Scatter Plot + Four Quadrants
 
-The horizontal axis is $\bar M$ (GB, average resident memory), the vertical axis is $\bar t$ (s/tok, average latency per token), and the iso-JMS lines are hyperbolas $\bar M\cdot\bar t=\mathrm{const}$. Four-quadrant attribution:
+The horizontal axis is $\bar M$ (GiB, average resident memory), the vertical axis is $\bar t$ (s/tok, average latency per token), and the iso-JMS lines are hyperbolas $\bar M\cdot\bar t=\mathrm{const}$. Four-quadrant attribution:
 
 | Position | Diagnosis | Optimization Direction |
 |---|---|---|
@@ -2308,6 +2568,20 @@ In the L case, this plot alone suffices.
 - **Diagnosis**: use the two-axis/stacked plots to give structure, answering "where the problem lies".
 
 The two cannot substitute for each other: ranking gives the conclusion, diagnosis gives the direction.
+
+---
+
+### 4.4 Applications: From Diagnosis to Actionable Thresholds
+
+Two directly usable corollaries (analytic results, pending experimental validation; design in §7.8):
+
+**(1) Cache-release threshold during tool waits.** A request pauses $w$ seconds waiting for a tool while exclusively holding releasable KV of $m$ GiB; releasing it immediately and rebuilding to the same state on resume costs extra cache area $A_{restore}$. Under the simplifying assumption that other requests and subsequent execution are unaffected, releasing rather than retaining saves
+$$\Delta A=mw-A_{restore}.$$
+Example: $m=2$ GiB and $A_{restore}=3$ GiB·s require $w>1.5$ s for an area gain; waiting 5 s nets 7 GiB·s (0.07 GiB·s per token if 100 tokens are delivered). The threshold compares cache occupancy only; if recomputation delays the first token after resume and violates the SLO, the policy may still fail. Online, $w$ can be estimated from past calls of the same type and checked on held-out calls; shared blocks count only to the extent release actually returns them to the pool.
+
+**(2) Capacity feasibility screening.** Within one window, $R\,J_{KV}=M_{KV}\le C$ ($R=N/T$). With 20 GiB reserved for KV and a 400 tok/s target, each token can absorb at most 0.05 GiB·s; if the target load still needs 0.06, the average would be 24 GiB—over budget; 0.04 averages 16 GiB but instantaneous peaks must still be checked. The relation is a screening tool: $J_{KV}$ measured at low load cannot be extrapolated to high load (batching, queueing, hit rate change), and the same-window identity has no predictive power.
+
+The two correspond to the NL-JMS "retain vs release" decision and the comparison layer's capacity constraint, bringing diagnosis to action. On the cost side, the two prices can be combined: with $p$ the device cost per second and $q$ the memory opportunity cost per GiB·s, total cost $pT+qN\mathrm{JMS}$ makes batching in the §3 Property 7 example preferable when $2p>22q$ and sequential execution preferable when $2p<22q$.
 
 ---
 
@@ -2478,6 +2752,8 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **Statistical significance of ranking**: When ranking two schemes A and B, if $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$ (95% confidence), the ranking conclusion is significant; otherwise, "no significant difference" must be reported and ranking must not be forced. **This is the key to the "ruler" becoming a scientific measurement tool**—conclusions must be given with a confidence level, avoiding distinctions within the noise range.
 
+> **Note ($k=2$ vs $t$-distribution)**: $k=2$ is the usual convention for expanded uncertainty (roughly 95% coverage); for small samples (e.g., $n=6$) the strict $t$-distribution half-width at 95% is $2.571\times SE$. The tables in this paper report $k=2$, so "95% confidence" there should be read as roughly a 90–95% interval. The point-wise "not significant" conclusions hold under both conventions (max $|\Delta|/SE\approx 1.07$, far below 2).
+
 **Sampling frequency → confidence interval**: For a typical long chain with 10 Hz sampling and $T=60$ s, $K=600$ samples, and the standard error of $\bar M$ is $\approx \sigma_M/\sqrt{K_{eff}}$ ($K_{eff}$ is the effective number of independent samples, accounting for autocorrelation reduction). Increasing the sampling frequency reduces $u_M$, but beyond the response bandwidth of the memory subsystem the marginal benefit tends to zero.
 
 ---
@@ -2526,19 +2802,20 @@ The constructive proof of Property 2 only shows that reversals "exist," not that
 |---|---|---|
 | Properties 1–4 | Simulation | ✅ Verified |
 | Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated (§7.5.2; terms close exactly) |
+| Property 7 (distinguishable from slot-round-type metrics) | Constructive example | ✅ Verified (hand-computable counterexample, §3 Property 7) |
 | Property 6 (ranking consistency) | Proposition proof | ✅ Proven |
 | Comparison layer (HCM/HUR/HEM) | Requires cross-hardware measurements | ⏳ To be verified |
 | Uncertainty propagation | Analytic derivation | ✅ Provided |
 
 ### 7.5 M5 Measurements: Ranking Reversal and Three-Term NL-JMS Decomposition (New Empirical Results in This Edition)
 
-The cost-layer properties in §7.1–§7.3 above were only self-validated by analytic expressions, and the comparison layer and NL-JMS were marked "to be verified." This section fills these two gaps on real hardware: measurements are taken on an Apple M5 MacBook Air (10-core CPU / 16 GB unified memory / macOS arm64) using **llama.cpp** (b13368, Metal backend), with the Apache-2.0-licensed Qwen2.5-1.5B-Instruct model. The measurement convention strictly follows §6: $M(t)$ is sampled as process RSS at 10 Hz via `libproc.proc_pidinfo` (under a unified-memory architecture, RSS is the resident memory), per-token timestamps are collected via an SSE streaming endpoint, $\bar M=\int M dt/T$, $\bar t=T/N$, $\mathrm{JMS}=\int M dt/N$, and each operating point is repeated 3–6 times with 95% confidence bands given per §6.6.
+The cost-layer properties in §7.1–§7.3 above were only self-validated by analytic expressions, and the comparison layer and NL-JMS were marked "to be verified." This section fills these two gaps on real hardware: measurements are taken on an Apple M5 MacBook Air (10-core CPU / 16 GiB unified memory / macOS arm64) using **llama.cpp** (b13368, Metal backend), with the Apache-2.0-licensed Qwen2.5-1.5B-Instruct model. The measurement convention strictly follows §6: $M(t)$ is sampled as process RSS at 10 Hz via `libproc.proc_pidinfo` (under a unified-memory architecture, RSS is the resident memory), per-token timestamps are collected via an SSE streaming endpoint, $\bar M=\int M dt/T$, $\bar t=T/N$, $\mathrm{JMS}=\int M dt/N$, and each operating point is repeated 3–6 times with 95% confidence bands given per §6.6 (the ± in the tables is the $k=2$, 2×SE interval; at $n=6$ the strict $t$-distribution 95% half-width is 2.571×SE, see §6.6 note). JMS in the tables is the sample mean of per-run JMS (each run computes $\int Mdt/N$ first, then averages), within 0.3% of the product of means $\bar M\cdot\bar t$ (e.g., at concurrency $B{=}4$, 0.011520 vs 0.011552); the identity of §2.2 holds exactly for a single run.
 
 **Key licensing statement**: llama.cpp (MIT) and Ollama (MIT) are both permissively licensed, the Qwen2.5 weights are Apache 2.0, and the full experimental code (Appendix A) is Apache 2.0—satisfying the constraint of "free for closed-source commercial use, with no payment required for the code."
 
 #### 7.5.1 Ranking Reversal: Single-Point Metrics Conflict Throughout, the Scalarized Order Changes Sign with $L$
 
-The comparison schemes are two KV cache precisions with the same weights: $KV\_F16$ (full-precision resident: high memory, low latency) and $KV\_Q8\_0$ (quantized resident: low memory, with a latency penalty from dequantization). Sweeping over context lengths $L\in\{1024,2048,3072,4096,6144\}$, each point was repeated 6 times. The results are as follows ($\bar M$ in GB, $\bar t$ in ms/tok, JMS in GB·s/tok, with errors as 95% confidence radii):
+The comparison schemes are two KV cache precisions with the same weights: $KV\_F16$ (full-precision resident: high memory, low latency) and $KV\_Q8\_0$ (quantized resident: low memory, with a latency penalty from dequantization). Sweeping over context lengths $L\in\{1024,2048,3072,4096,6144\}$, each point was repeated 6 times. The results are as follows ($\bar M$ in GiB, $\bar t$ in ms/tok, JMS in GiB·s/tok; errors are 2×SE (k=2 expanded uncertainty; about 90% confidence at n=6, optimistic; strict t 95% is 2.571×SE, see §6.6 note):
 
 | $L$ | $\bar M_{F16}$ | $\bar t_{F16}$ | $\mathrm{JMS}_{F16}$ | $\bar M_{Q8}$ | $\bar t_{Q8}$ | $\mathrm{JMS}_{Q8}$ | Single-point conflict |
 |---|---|---|---|---|---|---|---|
@@ -2552,14 +2829,14 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 
 **Figure 1** Ranking reversal: the JMS of the two quantization schemes crosses as context length increases. The blue line is $KV\_F16$, the red line is $KV\_Q8\_0$, the light band is the 95% confidence band, and the yellow vertical band is the ranking-crossing region.
 
-> **Role of the figures**: for same-hardware, same-quality (software-only) comparison, three charts work together — the $\bar M$ chart (in GB) and the $\bar t$ chart (in s/tok) are **diagnostic**, answering "is the high cost due to memory or latency?", while the JMS chart (in GB·s/tok) is for **ranking**, answering "which to choose?". The three are information-redundant ($\mathrm{JMS}=\bar M\times\bar t$; the JMS chart adds no independent information, only ordering convenience), so they must not be counted as three independent pieces of evidence. Primary ranking uses the two-axis scatter with iso-JMS hyperbolas (§4.1). **Gray open markers labeled "ns"** on the JMS chart indicate that the pointwise difference is below 95% significance and, per §6.6, no ranking should be forced. Units are unified as: $\bar M$ in GB (not GB/tok), $\bar t$ in s/tok, $\mathrm{JMS}$ in GB·s/tok.
+> **Role of the figures**: for same-hardware, same-quality (software-only) comparison, three charts work together — the $\bar M$ chart (in GiB) and the $\bar t$ chart (in s/tok) are **diagnostic**, answering "is the high cost due to memory or latency?", while the JMS chart (in GiB·s/tok) is for **ranking**, answering "which to choose?". The three are information-redundant ($\mathrm{JMS}=\bar M\times\bar t$; the JMS chart adds no independent information, only ordering convenience), so they must not be counted as three independent pieces of evidence. Primary ranking uses the two-axis scatter with iso-JMS hyperbolas (§4.1). **Gray open markers labeled "ns"** on the JMS chart indicate that the pointwise difference is below 95% significance and, per §6.6, no ranking should be forced. Units are unified as: $\bar M$ in GiB (not GiB/tok), $\bar t$ in s/tok, $\mathrm{JMS}$ in GiB·s/tok.
 
 **Three observed lines of evidence**:
 
 1. **Single-point metrics conflict throughout (structural evidence of ranking reversal)**: At all five operating points, ranking by $\bar M$ always favors $KV\_Q8\_0$ (lower memory), while ranking by $\bar t$ always favors $KV\_F16$ (lower latency). The two single-point metrics give **completely opposite** orderings—this is a real replication of Property 2's assertion that "no single-point metric can substitute for the two-dimensional ledger," and the conflict is structural, not noise-dependent.
 
    > **Pareto reading**: under §4.1's multi-objective view, all five operating points are **pairwise Pareto-incomparable** ($KV\_F16$ higher memory but lower latency; $KV\_Q8\_0$ the reverse; neither dominates)—there is no objective total order. JMS is the total order derived after injecting the equal-weight product preference; its sign change with $L$ is what this paper calls "ranking reversal"—not a dominance reversal but a **preference-scalarized choice flip**. Under other preferences (e.g., weighted sums) the flip point may move.
-2. **JMS gives a definite ranking under the equal-weight preference, which changes sign with $L$**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GB) while the quantization latency penalty is amortized away (0.87→0.09 ms/tok), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant"—it decreases with $L$; the reversal is jointly driven by "widening memory gap + shrinking latency penalty."
+2. **JMS gives a definite ranking under the equal-weight preference, which changes sign with $L$**: For $L\le3072$, $\mathrm{JMS}_{F16}<\mathrm{JMS}_{Q8}$ (F16 better); for $L\ge4096$, $\mathrm{JMS}_{Q8}<\mathrm{JMS}_{F16}$ (Q8 better), with the crossing between $L\approx3072\!-\!4096$. This turns the "empirical design" of §7.3 into a real curve: as the KV memory difference is amplified by length (0.007→0.081 GiB; non-monotone, dipping at 3072) while the quantization latency penalty narrows overall (0.87→0.09 ms/tok; non-monotone, rising from 0.87 to 1.18 at 1024→2048 before falling), the two effects act in the same direction, pushing Q8's ledger from disadvantage to advantage and crossing the iso-JMS hyperbolas. **Note**: the latency penalty is not "roughly constant" and not point-wise monotone—it rises from 0.87 to 1.18 ms/tok at 1024→2048 and falls afterwards; the reversal is jointly driven by "widening memory gap + overall shrinking latency penalty."
 3. **Strict uncertainty discipline**: Tested against the significance criterion of §6.6, $|\mathrm{JMS}_A-\mathrm{JMS}_B|>2\sqrt{u_A^2+u_B^2}$, **no point-wise JMS difference reaches 95% significance** (the differences are smallest and least significant near the crossing region). Therefore, the honest conclusion of this paper is: **"single-point conflict" is a robust qualitative conclusion; regarding JMS we can only state that "the sample mean difference changes sign between the two nominal points 3072 and 4096" (Δ×1000 from +0.527 to −0.180)—a sample-level observation, not a statistical inference of a population reversal; the crossing point cannot be precisely asserted at the 95% level**. Inferring a population reversal would require interleaved runs, paired records, and a test of the precision×length interaction. This restraint of "not forcing a ranking within the noise" is precisely the point of §6.6's requirement that the ruler carry a confidence level, and it also indicates that more repetitions are needed to narrow the confidence bands in future work.
 
 ![Grouped bar comparison (English)](figures/en_bar.svg)
@@ -2574,7 +2851,7 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 
 Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a real request sequence containing a cold start, warm requests, and a long prefill pulse; the three-term observational decomposition of Property 5 was performed. **The decomposition strictly obeys the degeneracy consistency of §2.3: the sum of the three terms is identically equal to the direct integral $\mathrm{JMS}=\frac{1}{N}\int M dt$** (enforced by an in-script assertion, with zero closure residual). Taking the steady baseline $M_0=\min_t M(t)$ (weight-resident level), the pulse term is $\int\max(0,M-M_0)dt/N$, and the exchange residual follows the paper's original definition $\Delta t_{xfer}=T-N\bar t_{steady}$:
 
-| Term | Symbol | Measured value (GB·s/tok) | Proportion |
+| Term | Symbol | Measured value (GiB·s/tok) | Proportion |
 |---|---|---|---|
 | Steady segment | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.013959 | 32.8% |
 | Pulse space–time | $\int M_{pulse}dt/N$ | 0.000442 | 1.0% |
@@ -2583,9 +2860,11 @@ Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a
 
 > **Display-rounding note**: each term is rounded to 6 decimals; the displayed terms sum to 0.042582 versus 0.042581 in the total row, a $10^{-6}$ accumulation of per-term rounding. Exact closure holds on unrounded values (script `closure_check=0`).
 
-Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$ s, area $\int M dt=3.4065$ GB·s, pulse area $\int\max(0,M-M_0)dt=0.0354$ GB·s, exchange residual $\Delta t_{xfer}=1.796$ s (mainly from the long-prefill phase), and $N=80$ tokens. The direct integral $\mathrm{JMS}_{direct}=3.4065/80=0.042581$ matches the three-term sum exactly.
+Here $M_0=1.2551$ GiB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$ s, area $\int M dt=3.4065$ GiB·s, pulse area $\int\max(0,M-M_0)dt=0.0354$ GiB·s, exchange residual $\Delta t_{xfer}=1.796$ s (mainly from the long-prefill phase), and $N=80$ tokens. The direct integral $\mathrm{JMS}_{direct}=3.4065/80=0.042581$ matches the three-term sum exactly.
 
-**Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%**—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
+**Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%**—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GiB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
+
+> **Convention note (window includes protocol waits)**: the window $T=2.686$ s above includes three 0.3 s fixed waits between requests (§9.10(c)). Clipping them out by marks and wall_s gives $T'=1.788$ s, $\int Mdt=2.274$ GiB·s, $\mathrm{JMS}'=0.02842$ GiB·s/tok, $\Delta t_{xfer}'=0.898$ s, an exchange term of $0.014095$ (**49.6%**), a steady term of $0.013883$ (48.9%), and an unchanged pulse term (1.6%). **After removing the protocol waits the exchange penalty still dominates (about 49.6%)**; the direction of "exchange penalty dominates and the $\pi$ criterion is insufficient" is unchanged; 66.2% is the reading under the wait-inclusive convention, while the clipped value is closer to the cost structure of request execution itself. The clipped integral linearly interpolates the RSS trace over request windows and is an approximation.
 
 > **Erratum**: an earlier version of this decomposition reported steady 0.029675 / pulse 0.005598 / exchange 0.000235, total 0.035508, which had a **−48.18% bias** relative to the direct integral 0.068522. The cause was a non-closed decomposition (the steady term counted only a per-token unit price without covering the prefill period; the exchange residual mistakenly used the 2.9 ms cold-start prefill difference instead of $T-N\bar t_{steady}$; and the pulse baseline differed from the steady baseline). It has now been rewritten to the paper's definition with a closure assertion, and the data re-measured.
 
@@ -2595,7 +2874,7 @@ Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$
 
 ![Horizontal bar chart of the three-term proportions (English)](figures/en_share.svg)
 
-**Figure 5** Horizontal bar chart of the three-term proportions; the exchange penalty dominates at 66.2%.
+**Figure 5** Horizontal bar chart of the three-term proportions; the exchange penalty dominates at 66.2% (wait-inclusive convention; 49.6% clipped, see §7.5.2 convention note).
 
 ![M(t) memory profile (English)](figures/en_profile.svg)
 
@@ -2603,7 +2882,7 @@ Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$
 
 #### 7.5.3 Concurrency Amortization: JMS Automatically Accounts for Throughput Gains
 
-To examine the other comparison group listed in §7.3 (large-batch low-latency optimization), the concurrency level was swept over $B\in\{1,4,8\}$ using parallel slots in llama-server, with 96 tokens generated per request. The result: at the same $L=2048$, $\mathrm{JMS}$ decreases monotonically from 0.0194 at $B{=}1$ to 0.0066 at $B{=}8$ ($\bar t$ is amortized from 11.68 ms down to 3.85 ms/tok, while $\bar M$ rises only from 1.663 to 1.703 GB). This shows that JMS automatically records the throughput gain of "one forward pass covering multiple tokens" in the cost denominator, and **latency per token and JMS agree in ranking along this dimension**—in contrast to the opposite ranking in §7.5.1: when the gain comes from a "memory↔latency exchange" (KV precision), single-point metrics conflict; when the gain comes from "amortization" (concurrency), single-point metrics move in the same direction. This distinction itself is the diagnostic value of JMS's two-axis attribution.
+To examine the other comparison group listed in §7.3 (large-batch low-latency optimization), the client concurrency level was swept over $B\in\{1,4,8\}$ using parallel slots in llama-server, with 96 non-empty SSE text chunks generated per request (counted approximately as tokens; see §9.10(a)). The result: at the same $L=2048$, $\mathrm{JMS}$ drops from 0.0194 at $B{=}1$ to 0.0066 at $B{=}8$ ($\bar t$ is amortized from 11.68 ms down to 3.85 ms/tok, while $\bar M$ rises only from 1.663 to 1.703 GiB). This shows that the throughput gain from higher client concurrency is automatically recorded by JMS in the cost denominator, and **latency per token and JMS agree in ranking along this dimension**—in contrast to the opposite ranking in §7.5.1: when the gain comes from a "memory↔latency exchange" (KV precision), single-point metrics conflict; when it comes from "amortization" (concurrency), they agree. **Two caveats**: first, client concurrency is not the GPU's actual batch size per step (server slot scheduling and continuous batching change how many requests are processed per step); second, a batch-level window speaks only to aggregate throughput, not to whether an individual user's first-token wait or completion time shortened—that needs per-request timestamps (see §7.8 Step 1). In addition, at $L=512$ the $B{=}1$ point is $\bar t=22.96$ ms/tok, $\mathrm{JMS}=0.0302$, higher than the $L=2048$ point at the same concurrency (11.68 ms/tok, 0.0194); the cause is not yet identified (it may relate to the fixed prefill overhead share at short context and sampling noise), and the conclusions in this section cite only the $L=2048$ column.
 
 ![Concurrency-amortization line chart (English)](figures/en_batch.svg)
 
@@ -2618,6 +2897,7 @@ To examine the other comparison group listed in §7.3 (large-batch low-latency o
 | Properties 1–4 | Simulation | ✅ Verified |
 | Property 2 (ranking reversal) | Constructive proof | ✅ Empirically demonstrated (single-point conflict robust; point-wise JMS differences below 95% significance) |
 | Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated* (resident-phase-switching subclass; exchange penalty accounts for 66.2%) |
+| Property 7 (distinguishable from slot-round-type metrics) | Constructive example | ✅ Verified (hand-computable counterexample, §3 Property 7) |
 | Property 6 (ranking consistency) | Proposition proof | ✅ Proven |
 | Comparison layer (HCM/HUR/HEM) | Requires cross-hardware measurements | ⏳ To be verified (a single device cannot span hardware) |
 | Uncertainty propagation | Analytic derivation | ✅ Provided + measured confidence bands |
@@ -2651,7 +2931,7 @@ To rule out definitively that ranking reversal and JMS behavior are artifacts sp
 | 2048 | 0.0168 | 0.0107 | 1.57× |
 | 4096 | 0.0223 | 0.0155 | 1.45× |
 
-**Finding.** Both independent engines show JMS increasing **monotonically** with context length, with highly consistent relative growth (512→4096: llama.cpp 1.52×, MLX 1.78×). The absolute difference (1.45–1.70×) comes from different quantization schemes and runtime memory accounting (MLX 4-bit weight residency ≈0.72 GB vs llama.cpp Q4 server process ≈1.2 GB); this **precisely supports the paper's comparison-layer argument**: raw JMS across engines/configurations is not directly comparable and requires normalization — the difference itself is an empirical note on the necessity of HUR-like normalization, not a negation of the cost-layer properties.
+**Finding.** Both independent engines show JMS increasing **monotonically** with context length, with highly consistent relative growth (512→4096: llama.cpp 1.52×, MLX 1.78×). The absolute difference (1.45–1.70×) comes from different quantization schemes and runtime memory accounting (MLX 4-bit weight residency ≈0.72 GiB vs llama.cpp Q4 server process ≈1.2 GiB); this **precisely supports the paper's comparison-layer argument**: raw JMS across engines/configurations is not directly comparable and requires normalization — the difference itself is an empirical note on the necessity of HUR-like normalization, not a negation of the cost-layer properties.
 
 Thus **the growth-order behavior of JMS (monotonic increase with context length)** is replicated on two independent inference stacks, **not a single proof**. The scope must be clear: the MLX script scans a single 4-bit configuration at three lengths—it verifies the growth trend but **not** the KV-precision ranking reversal of §7.5.1, which would require measuring two KV precisions separately on MLX (left for future work). As emphasized, §7.5–§7.7 are all results from a single M5 device and the Qwen2.5-1.5B model family; cross-hardware comparison-layer (HCM/HUR) measurement remains explicitly listed as future work.
 
@@ -2659,6 +2939,29 @@ Thus **the growth-order behavior of JMS (monotonic increase with context length)
 
 **Figure 8** JMS versus context length for two independent engines (llama.cpp / MLX LM); the trends agree.
 
+
+---
+
+### 7.8 Experimental Design for Application Validation (To Be Done; No Hardware Results Yet)
+
+**Hypothesis to test**: can staged JMS first expose cache retention, and can a strategy change based on this diagnosis make more tasks finish on time?
+
+**Step 1: calibrate measurement with the existing M5 scripts.** Fix 8 server slots and enqueue the same 8 requests at time zero. Scheme A admits 4 at a time and the second group after the first finishes; Scheme B admits all 8 at once; the queueing time of the second group is counted from time zero. Fix inputs, decoding settings, and initial cache state; after warm-up, repeat in pairs with the order randomized per pair. Estimates extrapolated from unrounded historical mean durations and reported per-level JMS means (**estimates only, not results**):
+
+| Arrangement | Output chunks | Batch duration / s | RSS area / GiB·s |
+|---|---|---|---|
+| Two groups of 4 | 768 | 5.172 | 8.848 |
+| One group of 8 | 768 | 2.954 | 5.034 |
+
+The historical sample standard deviations of duration were 1.412 s and 1.376 s, with only 4 runs per level; the experiment must be re-measured. Save each request's arrival, first output, and completion times on one clock; let sampling cover both ends of the window and then clip before integration; verify the denominator against the engine's true delivered token count. If block-level records are unavailable, report process occupancy only and do not attribute the difference to KV.
+
+**Step 2: let the same wait meet two traffic patterns.** Choose a set of tool-call tasks and replay the same tool results and delays: the control retains the cache throughout, while the treatment decides release by the §4.4 threshold. After fixing the threshold, replay two arrival sequences on fresh tasks—one where other requests arrive during the wait and one where they arrive after it—with both groups seeing identical requests within each sequence. Record each block's size, allocation and return times, and request state changes to reconstruct the occupancy curve; after de-duplicating shared blocks, attribute by mutually exclusive phases (prefill, generation, wait, resume), keeping failure and retry costs. Compare per-pair wait area, resume area, and total area per successful task, reporting paired differences and confidence intervals.
+
+**Step 3: compare once with a simpler strategy.** Add a fixed-timeout release baseline; pick its timeout and the area threshold on the same historical tasks and test on unseen workloads. Focus on requests with similar wait durations but very different releasable cache sizes—a direct test of whether knowing the cache size beats using time alone.
+
+**Decision rule**: first keep schemes whose peak fits the budget; pre-register the quality bar and first-token/subsequent-output latency targets; compare the number of on-time, qualified tasks per minute over the same observation window. If wait area falls, the resume cost is controlled, and the compliant count under load exceeds both controls, there is reproducible application evidence; if only area falls, report the saved resource; if a fixed timeout does as well, prefer the simpler policy in deployment.
+
+> Interface note: Step 2 needs engine-level cache events; see DeepInfer's shared-block handling. For service objectives see Zhong et al., DistServe (OSDI 2024). This page is an experimental plan; no hardware results exist yet.
 
 ---
 
@@ -2673,8 +2976,13 @@ Thus **the growth-order behavior of JMS (monotonic increase with context length)
 | Various KV cache quantization/compression | Reduced memory, possibly lossy | Covered by NL-JMS + Q in sparse-semantic scenarios |
 | Inference-latency benchmarks (TTFT/TPOT) | Single-point latency | Objects of JMS's nonequivalence (Property 2) |
 | Scheduling theory / Smith's Rule (WSPT, Smith 1956) | Optimal ordering rule under two resources | Field intersection with JMS: see note below |
+| KV-cache workload metrics (Feng et al. slot-rounds; Ao et al. WAIT; Li et al. LYREO) | Slots × rounds, per-step time from cache length, duration-weighted | Neighboring conventions: no per-round duration or only estimates; JMS includes duration, and Property 7 gives a separating counterexample |
+| Cache retain/discard/swap accounting (Abhyankar et al., InferCept) | Cost accounting for three cache policies | Retain cost = wait time × retained cache, matching the NL-JMS wait area |
+| Batch scheduling and shared-block management (Wu et al., DualPath; DeepInfer) | Prefill time budget, decode memory check, shared blocks | JMS as a unified metric of their effect |
 
 > **Relationship to scheduling (field intersection)**: trading off two resources (memory, latency) in JMS is methodologically analogous to scheduling/resource-allocation problems (not strictly isomorphic)—both are decision problems that "rank candidate objects under a given preference". Scheduling theory has classical optimal rules (e.g., Smith's Rule / WSPT: order by processing-time-to-weight ratio to minimize the sum of weighted completion times) that **first fix weights explicitly, then optimize the ordering**; JMS instead fixes the preference implicitly through an equal-weight product, then ranks by the ledger (§4.1). The crux is exactly whether the preference is explicit or implicit: in JMS it is hidden in the metric, whereas in Smith-type rules it is an input parameter. This contrast positions JMS as a starting point ("first have a comparable yardstick, then discuss preferences"), while "given a preference, find the optimum" belongs to scheduling theory. Combining them—introducing explicit weights or an economic value function into JMS (acknowledging that memory and latency have different value under different constraints)—is a worthwhile direction (§9, §10).
+
+> **Relationship to cache-scheduling metrics**: neighboring work offers three comparable conventions—counting work in "KV slots × decode rounds" (Feng et al., Definition 1 and Lemma 1), estimating per-step time from the total cache length per step (Ao et al., WAIT, Eqs. (1)–(2)), and duration-weighting with a separate peak constraint (Li et al., LYREO, Eqs. (13)–(16)). All center on cache occupancy as JMS does, but slot-rounds contain no per-round duration: the same slot-round count can correspond to different memory–time; JMS restores duration and gives a hand-computable separating counterexample in Property 7. On the engineering side, InferCept (Abhyankar et al.) accounts separately for retain, discard, and swap policies, and its retain cost is exactly wait time × retained cache—the NL-JMS wait area; DualPath (Wu et al., §§6.1–6.2) assigns a time budget to attention in prefill and checks residual memory in decode while considering sequence and token counts; in the DeepInfer source, pool size and the allocated-block ratio can be observed separately—the former is reserved space, the latter helps estimate occupancy; they share a pool and must not be added (commit cdd32f0). Wiring JMS's staged accounting to these interfaces yields the §4.4 release threshold and the §7.8 design.
 
 **Positioning**: JMS does not claim to pioneer the "resource × time" product. Its contribution lies in turning this idea into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
 
@@ -2704,6 +3012,10 @@ Thus **the growth-order behavior of JMS (monotonic increase with context length)
 
 11. **Scalarization preference and partial-order loss (mathematical position)**: with $(N,T)$ fixed, JMS is a bounded linear functional of $M(t)$ (§2.2), compressing an infinite-dimensional trajectory into one dimension; as a criterion it is an **equal-weight product scalarization** of the bi-objective $(\bar M,\bar t)$ (§4.1), encoding equal-rate exchange between memory and latency. The measured operating points are all Pareto-incomparable (§7.5.1), so no objective total order exists; JMS's total order depends on this preference, **and conclusions may change under other preferences (weighted sums, $\varepsilon$-constraints, different exponents)**—no preference-sensitivity analysis is provided. The diagnostic layer (§4) retains the partial-order view, but "ranking reversal" must be read as a preference-scalarized choice flip, not a dominance reversal. **A metric possessing good mathematical properties does not automatically confer decision optimality on it**—bounded linearity and dimensional closure make JMS a stable, reproducible yardstick, but which preference is "right" is a value judgment outside the metric itself. The authors do not claim JMS is the uniquely correct preference, only that under a resource-ledger semantics it is stable, reproducible, and less prone to misjudgment than single-point metrics. **Future directions**: introduce explicit weights or an economic value function (acknowledging that memory and latency have different value under different constraints), and draw on scheduling theory (Smith's-Rule-type optimal rules) to find the optimum under a given preference—see §8 and §10.
 
+12. **Reading a batch window**: the window of §7.5.3 is the whole batch, and JMS normalizes by total output; client concurrency does not equal the GPU's actual batch size per step, and a batch window says nothing about an individual user's first-token wait or completion time. Comparing per-user latency requires separate metrics (TTFT / completion time); see §7.8.
+
+13. **Application layer not yet measured**: the cache-release threshold $\Delta A=mw-A_{restore}$ and capacity screening $R\,J_{KV}\le C$ of §4.4 are analytic corollaries; the §7.8 estimates are extrapolated from historical means (sample standard deviations of duration 1.41 s / 1.38 s, 4 runs per level) and are not results. The tool-wait scenario also needs engine-level cache events (shared-block de-duplication and attribution rules); current llama.cpp has no KV-eviction hooks.
+
 ---
 
 ## 10. Conclusion
@@ -2717,9 +3029,11 @@ Taking JMS as the central criterion, this paper presents a framework for cost me
 
 This paper proves that JMS is nonequivalent to single-point metrics, admits ranking reversals, is decomposable, can account for sparse exchanges, and that under the same hardware and same quality the comparison layer and the cost layer agree in ranking.
 
+On boundaries, Property 2 now adds the conditional boundary that under a fixed pool $M(t)=P$, $\mathrm{JMS}=P/R$ is co-monotone with throughput, and Property 7 gives a batching counterexample separating JMS from slot-round-type metrics; §4.4 gives two application corollaries—the tool-wait cache-release threshold and capacity screening (analytic, pending validation).
+
 The main contribution does not lie in pioneering the "memory × time" product, but in turning it into a token-normalized convention, a ranking/attribution hierarchy, an L/NL dichotomy, a measurement methodology, and a like-for-like hardware comparison framework for long-chain LLM inference.
 
-Future work: **cross-hardware measurement of the comparison layer** (HCM/HUR normalization, impossible on the single device of §7.5), real-trajectory validation of lossy KV-eviction NL-JMS, upgrading the L/NL criterion to a dual condition (the §7.5.2 finding), narrowing the confidence band of the ranking-reversal curve with more repeats, **explicit preference modeling (economic value functions / normalized min–max) combined with scheduling theory (Smith's-Rule-type optimal rules)**, calibration of the $Q$–fidelity mapping, joint measurement with an energy ledger, and JMS as an optimization objective for long-horizon agent planning.
+Future work: **cross-hardware measurement of the comparison layer** (HCM/HUR normalization, impossible on the single device of §7.5), real-trajectory validation of lossy KV-eviction NL-JMS, upgrading the L/NL criterion to a dual condition (the §7.5.2 finding), narrowing the confidence band of the ranking-reversal curve with more repeats, **explicit preference modeling (economic value functions / normalized min–max) combined with scheduling theory (Smith's-Rule-type optimal rules)**, calibration of the $Q$–fidelity mapping, joint measurement with an energy ledger, the three-step application experiment of §7.8 (paired randomization, two arrival patterns, fixed-timeout control) and the engine-level cache events required for staged attribution, and JMS as an optimization objective for long-horizon agent planning.
 
 
 ---
@@ -2737,6 +3051,7 @@ jms_experiment/
 ├── run_batch_exchange.py  # concurrency amortization
 ├── run_nl_experiment.py   # NL-JMS three-term decomposition
 ├── run_mlx_crosscheck.py  # independent-engine validation (MLX LM)
+├── run_experiment.py      # weight-quantization sweep (preliminary experiment, §7.6)
 ├── plot_figures.py        # plotting (bilingual)
 ├── smoke_test.py          # end-to-end self-check
 ├── models/                # llama.cpp GGUF + MLX 4-bit weights
@@ -2745,7 +3060,7 @@ jms_experiment/
 └── figures/               # zh_*.svg / en_*.svg, 16 charts
 ```
 
-Reproduction order: (1) `python3 smoke_test.py`; (2) run each `run_*.py` to generate `data/*.json`; (3) `python3 plot_figures.py` to generate `figures/*.svg`.
+Reproduction order: (1) `python3 smoke_test.py`; (2) run each `run_*.py` (including `run_experiment.py`, which produces `jms_sweep.json`) to generate `data/*.json`; (3) `python3 plot_figures.py` to generate `figures/*.svg`.
 
 ### A.1　`jms_core.py` — Measurement core library: M(t) sampling via libproc, per-token SSE timing, JMS computation and uncertainty
 
@@ -4182,4 +4497,159 @@ finally:
     try: proc.wait(timeout=15)
     except Exception: proc.kill()
     log.close()
+```
+
+---
+
+### A.8　`run_experiment.py` — Weight-quantization sweep (preliminary experiment, §7.6)
+
+```python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 ChristopherWangDev
+# Licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
+"""
+run_experiment.py -- 判优反转实证（论文 §7.3）
+
+实验设计：
+  后端：llama.cpp llama-server（单进程，RSS 干净）
+  模型：Qwen2.5-1.5B-Instruct 的两种量化
+    - Q4_K_M：低内存
+    - Q8_0  ：高内存（权重量化更粗），作为权重量化对照组
+  工作点：上下文长度 L ∈ {512, 1024, 2048, 4096}
+  每个工作点重复 R 次，算 JMS ± 95% 置信带
+  观测：两方案 JMS 随 L 的曲线是否交叉（判优反转）
+
+输出：data/jms_sweep.json
+"""
+
+import json
+import os
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from jms_core import RSSSampler, generate_llamacpp, compute_jms, summarize
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
+os.makedirs(DATA, exist_ok=True)
+
+MODEL_DIR = os.environ.get("JMS_MODEL_DIR", os.path.join(HERE, "models"))
+SERVER_BIN = os.environ.get("JMS_SERVER_BIN", "llama-server")
+PORT = int(os.environ.get("JMS_PORT", "8080"))
+BASE = f"http://127.0.0.1:{PORT}"
+N_PREDICT = int(os.environ.get("JMS_N", "128"))
+REPEATS = int(os.environ.get("JMS_REPEATS", "3"))
+
+# (名称, gguf 文件) —— 运行时按实际下载情况填充
+VARIANTS = [
+    ("Q4_K_M", "qwen2.5-1.5b-instruct-q4_k_m.gguf"),
+    ("Q8_0", "qwen2.5-1.5b-instruct-q8_0.gguf"),
+]
+CONTEXTS = [512, 1024, 2048, 4096]
+
+
+def wait_server(timeout=90):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            urllib.request.urlopen(BASE + "/health", timeout=2).read()
+            return True
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+
+def make_prompt(n_tokens):
+    """用可复现的填充文本构造近似固定长度的 prompt。"""
+    unit = "The quick brown fox jumps over the lazy dog. "  # ~10 tokens
+    reps = max(1, n_tokens // 10)
+    return (unit * reps)[: n_tokens * 4] + "\n\nQuestion: Summarize the above.\nAnswer:"
+
+
+def start_server(gguf, ctx):
+    import subprocess
+
+    path = os.path.join(MODEL_DIR, gguf)
+    # llama.cpp 官方二进制需带 DYLD_LIBRARY_PATH 指向解包目录
+    llama_dir = os.path.join(HERE, "bin", "llama-b13368")
+    env = os.environ.copy()
+    env["DYLD_LIBRARY_PATH"] = llama_dir + ":" + env.get("DYLD_LIBRARY_PATH", "")
+    env["NO_PROXY"] = "127.0.0.1,localhost"
+    env["no_proxy"] = "127.0.0.1,localhost"
+    cmd = [
+        SERVER_BIN,
+        "-m", path,
+        "-c", str(max(ctx + N_PREDICT + 64, 512)),
+        "--port", str(PORT),
+        "--host", "127.0.0.1",
+        "-ngl", "99",          # Metal 全 offload
+        "-t", "8",
+    ]
+    log = open(os.path.join(DATA, "server.log"), "a")
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
+    return proc, log
+
+
+def stop_server(proc, log):
+    proc.terminate()
+    try:
+        proc.wait(timeout=15)
+    except Exception:
+        proc.kill()
+    log.close()
+    time.sleep(1.0)
+
+
+def main():
+    results = {"meta": {
+        "device": "Apple M5, 10 cores, 16 GB unified memory, macOS arm64",
+        "backend": "llama.cpp llama-server (Metal)",
+        "n_predict": N_PREDICT, "repeats": REPEATS,
+        "contexts": CONTEXTS, "models": [v[0] for v in VARIANTS],
+    }, "runs": []}
+
+    for name, gguf in VARIANTS:
+        path = os.path.join(MODEL_DIR, gguf)
+        if not os.path.exists(path):
+            print(f"[SKIP] 模型文件不存在: {path}", file=sys.stderr)
+            continue
+        for ctx in CONTEXTS:
+            print(f"[RUN] {name} ctx={ctx}")
+            proc, log = start_server(gguf, ctx)
+            if not wait_server():
+                print("[ERROR] server 未就绪", file=sys.stderr)
+                stop_server(proc, log)
+                continue
+            prompt = make_prompt(ctx)
+            runs = []
+            for r in range(REPEATS):
+                with RSSSampler(proc.pid, hz=10.0) as sampler:
+                    t0 = time.perf_counter()
+                    stamps, _ = generate_llamacpp(BASE, prompt, N_PREDICT)
+                # 采样器退出后 samples 已定稿
+                rec = compute_jms(sampler.samples, stamps, t0)
+                runs.append(rec)
+                print(f"  rep{r+1}: M={rec['M_bar_GB']:.3f}GB "
+                      f"t={rec['t_bar_s_tok']*1000:.2f}ms JMS={rec['JMS']:.4f}")
+            summary = summarize(runs)
+            results["runs"].append({
+                "variant": name, "ctx": ctx,
+                "summary": summary,
+                "raw": runs,
+            })
+            stop_server(proc, log)
+
+    out = os.path.join(DATA, "jms_sweep.json")
+    with open(out, "w") as f:
+        json.dump(results, f, indent=2)
+    print(f"[DONE] {out}")
+
+
+if __name__ == "__main__":
+    main()
 ```
