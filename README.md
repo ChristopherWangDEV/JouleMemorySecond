@@ -1,3 +1,7 @@
+# JMS
+
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](LICENSE)
+[![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-blue.svg)](LICENSE-code)
 # JMS 论文 · 交付包（中英合订 + 完整可复算代码）
 
 作者：ChristopherWangDev
