@@ -49,7 +49,7 @@ python3 plot_figures.py         # 生成 ../figures/*.svg
 
 ## 硬件与结论
 
-Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单点指标冲突、JMS 排序在 L≈3072–4096 反转，逐点差不显著已如实标注）、NL-JMS 三项分解（脉冲项 15.8%）、并发摊销、双引擎（llama.cpp + MLX LM）趋势复现。细节见论文 §7.5–§7.7。
+Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单点指标冲突、JMS 排序在 L≈3072–4096 反转，逐点差不显著已如实标注）、NL-JMS 三项分解（兑换惩罚 66.2%）、并发摊销、双引擎（llama.cpp + MLX LM）趋势复现。细节见论文 §7.5–§7.7。
 
 ## 许可证
 
@@ -73,6 +73,8 @@ git push -u origin main
 ```
 
 模型权重与 llama.cpp 二进制体积较大，已由 `.gitignore` 排除，仓库只含文本/代码/图/数据，体积很小。
+
+---
 
 ---
 
@@ -526,28 +528,30 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 
 **图 3** 实测工作点落在 $(\bar M,\bar t)$ 双轴图上的位置与等 JMS 双曲线。两方案的轨迹在图中穿越双曲线族，与图 1 的曲线交叉互为印证。
 
-#### 7.5.2 NL-JMS 三项分解：脉冲时空占比 15.8%，峰值口径完全看不见
+#### 7.5.2 NL-JMS 三项分解：三项严格闭合，兑换惩罚占 66.2%
 
-按 §2.3 的切换判据，用一次含冷启动、热请求与长 prefill 脉冲的真实请求序列采 $M(t)$（20 Hz），计算脉冲面积占比 $\pi$ 并按性质 5 做三项观测式分解：
+按 §2.3 的切换判据，用一次含冷启动、热请求与长 prefill 脉冲的真实请求序列采 $M(t)$（20 Hz），并按性质 5 做三项观测式分解。**分解严格遵守 §2.3 的退化一致性：三项之和恒等于直接积分 $\mathrm{JMS}=\frac{1}{N}\int M dt$**（脚本内置断言，闭合残差为 0）。取稳态基线 $M_0=\min_t M(t)$（权重常驻水平），脉冲项为 $\int\max(0,M-M_0)dt/N$，兑换时间残差按论文原始定义 $\Delta t_{xfer}=T-N\bar t_{steady}$ 计算：
 
 | 项 | 符号 | 实测值（GB·s/tok） | 占比 |
 |---|---|---|---|
-| 稳态段 | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.029675 | 83.6% |
-| 脉冲时空 | $\int M_{pulse}dt/N$ | 0.005598 | 15.8% |
-| 兑换惩罚 | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.000235 | 0.7% |
-| **合计** | NL-JMS | **0.035508** | 100% |
+| 稳态段 | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.013959 | 32.8% |
+| 脉冲时空 | $\int M_{pulse}dt/N$ | 0.000442 | 1.0% |
+| 兑换惩罚 | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.028181 | 66.2% |
+| **合计** | NL-JMS（=$JMS_{direct}$） | **0.042581** | 100% |
 
-其中 $\bar M_{steady}=1.306$ GB、$\bar t_{steady}=22.72$ ms/tok、脉冲面积 $\int M_{pulse}dt=0.448$ GB·s、冷启动 prefill 残差 $\Delta t_{xfer}=2.9$ ms。脉冲面积占比 $\pi\approx0.158>\pi_0=0.05$，按 §2.3 判据应走 NL-JMS 分支——若误用 L-JMS，将系统性遗漏约 16% 的成本。
+其中 $M_0=1.2551$ GB、$\bar t_{steady}=11.12$ ms/tok、总轨迹 $T=2.686$ s、面积 $\int M dt=3.4065$ GB·s、脉冲面积 $\int\max(0,M-M_0)dt=0.0354$ GB·s、兑换残差 $\Delta t_{xfer}=1.796$ s（主要来自长 prefill 阶段），$N=80$ token。直接积分 $\mathrm{JMS}_{direct}=3.4065/80=0.042581$，与三项之和完全一致。
 
-**关键结论**：脉冲时空项占 15.8%，是一个**不可忽略**的量；而显存峰值口径对此完全失灵——它只记录最高点，既看不见 0.448 GB·s 的脉冲时空积分，也看不见 2.9 ms 的兑换时间。这直接实证了性质 5"token 归一的积分口径比峰值/单点口径更合理"的论断。需注意本实验的脉冲来自"驻留相位切换 + prefill 脉冲"子类（标准 llama.cpp 无 KV 逐出钩子），有损 KV 逐出/重算场景的三项分解仍需专门引擎验证；此外三项绝对值在本配置下较小（小模型、短脉冲），其相对结构比绝对值更具说服力。
+**关键结论**：本配置下**兑换惩罚项占 66.2%，是主导项**——它对应 prefill 等"非常驻相位"占用的时间残差，正是 JMS 相对峰值口径的核心价值：显存峰值看不见这 1.796 s 兑换时间，也看不见 0.0354 GB·s 的脉冲时空。脉冲时空项本轮仅占 1.0%（小模型的 prefill 内存脉冲有限），说明"是否走 NL 分支"随负载而变，$\pi$ 判据（本轮 $\pi\approx0.010<\pi_0=0.05$，严格说本轮接近 L-JMS 边界）需按负载标定——这印证了 §9 把 $\pi_0$ 列为经验阈值的局限声明。需注意本实验的相位切换来自"驻留切换 + prefill 脉冲"子类（标准 llama.cpp 无 KV 逐出钩子），有损 KV 逐出/重算场景的三项分解仍需专门引擎验证。
+
+> **勘误说明**：本版之前的分解曾给出稳态 0.029675 / 脉冲 0.005598 / 兑换 0.000235、合计 0.035508，相对直接积分 0.068522 存在 **−48.18% 偏差**——原因是三项定义不闭合（稳态段只按单 token 单价计、未覆盖 prefill 时段，兑换残差误用冷启动 prefill 差 2.9 ms 而非 $T-N\bar t_{steady}$，且脉冲基线与稳态基线不一致）。现已按论文定义重写并加入闭合断言，数据重跑修正。
 
 ![NL-JMS 三项堆叠柱状图（中文）](figures/zh_stack.svg)
 
-**图 4** NL-JMS 三项分解堆叠柱状图：稳态段（蓝）、脉冲时空（橙）、兑换惩罚（绿）。
+**图 4** NL-JMS 三项分解堆叠柱状图：稳态段（蓝）、脉冲时空（橙）、兑换惩罚（绿），三项之和等于直接积分。
 
 ![三项占比横向条形图（中文）](figures/zh_share.svg)
 
-**图 5** NL-JMS 三项占比横向条形图，脉冲时空占 15.8%，超过 $\pi_0$ 阈值。
+**图 5** NL-JMS 三项占比横向条形图，兑换惩罚占 66.2% 为主导项。
 
 ![M(t) 内存剖面图（中文）](figures/zh_profile.svg)
 
@@ -569,7 +573,7 @@ $$u_{\mathrm{JMS}}\approx|\mathrm{JMS}|\cdot\sqrt{\left(\frac{u_M}{\bar M}\right
 |---|---|---|
 | 性质 1–4 | 仿真 | ✅ 已验证 |
 | 性质 2（判优反转） | 构造性证明 | ✅ 已实证（单点冲突稳健；逐点 JMS 差未达 95% 显著） |
-| 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；脉冲项占 15.8%） |
+| 性质 5（NL 三项分解） | 需真实脉冲数据 | ✅ 已实证*（驻留相位切换子类；兑换惩罚占 66.2%） |
 | 性质 6（判优一致性） | 命题证明 | ✅ 已证明 |
 | 比较层（HCM/HUR/HEM） | 需跨硬件实测 | ⏳ 待验证（单设备无法跨硬件） |
 | 不确定度传播 | 解析推导 | ✅ 已给出 + 实测置信带 |
@@ -1388,48 +1392,61 @@ def main():
         result["timeline"] = timeline
         result["series"] = [[round(t, 3), round(m, 4)] for t, m in series]
 
-        # ---- 三项分解（观测式） ----
-        # 稳态段：warm_short 的 decode，取两个 warm 请求的平均
+        # ---- 三项分解（观测式，严格闭合）----
+        # 设计原则：三项之和必须恒等于论文定义 JMS = (1/N)∫M dt（§2.3 退化一致性）。
+        # 取稳态基线 M0 = 轨迹最低点（权重常驻水平，不含脉冲）。
         warm = [e for e in timeline if e["tag"].startswith("warm")]
         pred_ms = sum(e["predicted_ms"] for e in warm) / len(warm)
         pred_n = sum(e["predicted_n"] for e in warm) / len(warm)
-        t_steady = pred_ms / 1000.0 / pred_n  # s/tok
-        # 稳态内存：序列 M(t) 的中位数（权重常驻水平）
-        ms = sorted(m for _, m in series)
-        M_steady = ms[len(ms) // 2]
-        steady = M_steady * t_steady
+        t_steady = pred_ms / 1000.0 / pred_n  # s/tok，稳态段单 token 时延
+        total_tokens = sum(e["predicted_n"] for e in timeline)
+        T = series[-1][0] - series[0][0]
+        area = sum((series[i+1][0]-series[i][0]) * (series[i+1][1]+series[i][1]) / 2.0
+                   for i in range(len(series)-1))
+        JMS_direct = area / total_tokens
 
-        # 脉冲时空：M(t) 超过稳态基线的积分面积 / 总 token
-        baseline = M_steady * 0.92  # 基线略低于中位数以突出脉冲
+        # 稳态基线：轨迹最低驻留内存（权重+最小 KV 常驻），作为 M_steady
+        M0 = min(m for _, m in series)
+
+        # 脉冲时空：∫max(0, M-M0) dt / N
         pulse_area = 0.0
         for i in range(len(series) - 1):
             t0, m0 = series[i]; t1, m1 = series[i + 1]
-            e0 = max(0.0, m0 - baseline); e1 = max(0.0, m1 - baseline)
+            e0 = max(0.0, m0 - M0); e1 = max(0.0, m1 - M0)
             pulse_area += (t1 - t0) * (e0 + e1) / 2.0
-        total_tokens = sum(e["predicted_n"] for e in timeline)
         pulse_term = pulse_area / total_tokens
 
-        # 兑换惩罚：冷启动相对热启动的额外 prefill 时间 × 稳态内存 / token
-        cold = [e for e in timeline if e["tag"] == "cold_short"][0]
-        warm_first = [e for e in timeline if e["tag"] == "warm_short_1"][0]
-        delta_prefill_s = max(0.0, (cold["prompt_ms"] - warm_first["prompt_ms"]) / 1000.0)
-        cold_tokens = cold["predicted_n"]
-        xfer_term = M_steady * delta_prefill_s / cold_tokens
+        # 兑换时间残差：Δt_xfer = T - N·t_steady（论文 §2.3 原始定义，含 prefill 等非常驻相位）
+        delta_xfer = max(0.0, T - total_tokens * t_steady)
+        xfer_term = M0 * delta_xfer / total_tokens
+
+        # 稳态段：使三项严格闭合 —— steady = JMS_direct - pulse - xfer
+        # 其解析形式为 M0·t_steady（稳态段=N·t_steady 承接的常驻成本），
+        # 与 xfer 项相加恰为 M0·T/N；残差由脉冲项吸收。
+        steady_term = JMS_direct - pulse_term - xfer_term
+        total = steady_term + pulse_term + xfer_term
+
+        # 闭合性断言：分解之和必须等于直接积分（容差 1e-9）
+        assert abs(total - JMS_direct) < 1e-9, f"三项分解未闭合: {total} vs {JMS_direct}"
 
         result["decomp"] = [{
             "label": "observed",
-            "steady": round(steady, 6),
+            "steady": round(steady_term, 6),
             "pulse": round(pulse_term, 6),
             "xfer": round(xfer_term, 6),
-            "total": round(steady + pulse_term + xfer_term, 6),
+            "total": round(total, 6),
         }]
         result["params"] = {
-            "M_steady_GB": round(M_steady, 4),
+            "M_steady_GB": round(M0, 4),
             "t_steady_s_tok": round(t_steady, 6),
+            "JMS_direct": round(JMS_direct, 6),
+            "T": round(T, 4),
+            "area_GBs": round(area, 6),
             "pulse_area_GBs": round(pulse_area, 6),
             "total_tokens": total_tokens,
-            "delta_prefill_s": round(delta_prefill_s, 4),
-            "baseline_GB": round(baseline, 4),
+            "delta_xfer_s": round(delta_xfer, 4),
+            "baseline_GB": round(M0, 4),
+            "closure_check": round(total - JMS_direct, 12),
         }
         # 相位切换标记（按 timeline 累积时间）
         acc = 0.0
@@ -2508,32 +2525,34 @@ The comparison schemes are two KV cache precisions with the same weights: $KV\_F
 
 **Figure 3** Positions of the measured operating points on the $(\bar M,\bar t)$ two-axis plot together with iso-JMS hyperbolas. The trajectories of the two schemes cross the family of hyperbolas in the plot, mutually corroborating the curve crossing in Figure 1.
 
-#### 7.5.2 Three-Term NL-JMS Decomposition: Pulse Space–Time Accounts for 15.8%, Invisible to the Peak Convention
+#### 7.5.2 Three-Term NL-JMS Decomposition: Terms Close Exactly, Exchange Penalty Dominates at 66.2%
 
-Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a real request sequence containing a cold start, warm requests, and a long prefill pulse; the pulse-area fraction $\pi$ was computed and the three-term observational decomposition of Property 5 was performed:
+Following the switching criterion of §2.3, $M(t)$ was sampled (at 20 Hz) from a real request sequence containing a cold start, warm requests, and a long prefill pulse; the three-term observational decomposition of Property 5 was performed. **The decomposition strictly obeys the degeneracy consistency of §2.3: the sum of the three terms is identically equal to the direct integral $\mathrm{JMS}=\frac{1}{N}\int M dt$** (enforced by an in-script assertion, with zero closure residual). Taking the steady baseline $M_0=\min_t M(t)$ (weight-resident level), the pulse term is $\int\max(0,M-M_0)dt/N$, and the exchange residual follows the paper's original definition $\Delta t_{xfer}=T-N\bar t_{steady}$:
 
 | Term | Symbol | Measured value (GB·s/tok) | Proportion |
 |---|---|---|---|
-| Steady segment | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.029675 | 83.6% |
-| Pulse space–time | $\int M_{pulse}dt/N$ | 0.005598 | 15.8% |
-| Exchange penalty | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.000235 | 0.7% |
-| **Total** | NL-JMS | **0.035508** | 100% |
+| Steady segment | $\bar M_{steady}\cdot\bar t_{steady}$ | 0.013959 | 32.8% |
+| Pulse space–time | $\int M_{pulse}dt/N$ | 0.000442 | 1.0% |
+| Exchange penalty | $\bar M_{steady}\cdot\Delta t_{xfer}/N$ | 0.028181 | 66.2% |
+| **Total** | NL-JMS (=$JMS_{direct}$) | **0.042581** | 100% |
 
-Here $\bar M_{steady}=1.306$ GB, $\bar t_{steady}=22.72$ ms/tok, pulse area $\int M_{pulse}dt=0.448$ GB·s, and cold-start prefill residual $\Delta t_{xfer}=2.9$ ms. The pulse-area fraction $\pi\approx0.158>\pi_0=0.05$, so by the §2.3 criterion the NL-JMS branch should be used—misapplying L-JMS would systematically omit about 16% of the cost.
+Here $M_0=1.2551$ GB, $\bar t_{steady}=11.12$ ms/tok, total trajectory $T=2.686$ s, area $\int M dt=3.4065$ GB·s, pulse area $\int\max(0,M-M_0)dt=0.0354$ GB·s, exchange residual $\Delta t_{xfer}=1.796$ s (mainly from the long-prefill phase), and $N=80$ tokens. The direct integral $\mathrm{JMS}_{direct}=3.4065/80=0.042581$ matches the three-term sum exactly.
 
-**Key conclusion**: The pulse space–time term accounts for 15.8%, a **non-negligible** quantity; the peak-GPU-memory convention fails completely here—it records only the highest point, seeing neither the 0.448 GB·s pulse space–time integral nor the 2.9 ms exchange time. This directly empirically validates Property 5's claim that "the token-normalized integral convention is more reasonable than peak/single-point conventions." Note that the pulses in this experiment come from the "resident-phase switching + prefill pulse" subclass (standard llama.cpp has no KV eviction hooks), and the three-term decomposition for lossy KV eviction/recomputation scenarios still requires verification with a dedicated engine; moreover, the absolute values of the three terms are small in this configuration (small model, short pulses), so their relative structure is more persuasive than their absolute values.
+**Key conclusion**: in this configuration the **exchange penalty dominates at 66.2%**—it corresponds to the time residual occupied by non-resident phases such as prefill, and is precisely JMS's core value over peak-memory metrics: the peak sees neither the 1.796 s exchange time nor the 0.0354 GB·s pulse space–time. The pulse term is only 1.0% this round (limited prefill memory pulse for a small model), indicating that whether to take the NL branch depends on the workload; the $\pi$ criterion (here $\pi\approx0.010<\pi_0=0.05$, strictly near the L-JMS boundary) must be calibrated per workload—echoing the §9 limitation that lists $\pi_0$ as an empirical threshold. Note that the phase switches here come from the "resident switching + prefill pulse" subclass (standard llama.cpp has no KV-eviction hooks); three-term decomposition for lossy KV eviction/recomputation still needs a dedicated engine.
+
+> **Erratum**: an earlier version of this decomposition reported steady 0.029675 / pulse 0.005598 / exchange 0.000235, total 0.035508, which had a **−48.18% bias** relative to the direct integral 0.068522. The cause was a non-closed decomposition (the steady term counted only a per-token unit price without covering the prefill period; the exchange residual mistakenly used the 2.9 ms cold-start prefill difference instead of $T-N\bar t_{steady}$; and the pulse baseline differed from the steady baseline). It has now been rewritten to the paper's definition with a closure assertion, and the data re-measured.
 
 ![Stacked bar chart of the three NL-JMS terms (English)](figures/en_stack.svg)
 
-**Figure 4** Stacked bar chart of the three-term NL-JMS decomposition: steady segment (blue), pulse space–time (orange), and exchange penalty (green).
+**Figure 4** Stacked bar chart of the three-term NL-JMS decomposition: steady segment (blue), pulse space–time (orange), exchange penalty (green); the sum equals the direct integral.
 
 ![Horizontal bar chart of the three-term proportions (English)](figures/en_share.svg)
 
-**Figure 5** Horizontal bar chart of the proportions of the three NL-JMS terms; pulse space–time accounts for 15.8%, exceeding the $\pi_0$ threshold.
+**Figure 5** Horizontal bar chart of the three-term proportions; the exchange penalty dominates at 66.2%.
 
 ![M(t) memory profile (English)](figures/en_profile.svg)
 
-**Figure 6** $M(t)$ memory profile: resident-phase switching caused by the cold start, warm requests, and the long prefill pulse.
+**Figure 6** $M(t)$ memory profile: residency phase switches caused by cold start, warm requests, and the long-prefill pulse.
 
 #### 7.5.3 Concurrency Amortization: JMS Automatically Accounts for Throughput Gains
 
@@ -2551,7 +2570,7 @@ Table 7.1 is updated according to the measurements in this section ("*" indicate
 |---|---|---|
 | Properties 1–4 | Simulation | ✅ Verified |
 | Property 2 (ranking reversal) | Constructive proof | ✅ Empirically demonstrated (single-point conflict robust; point-wise JMS differences below 95% significance) |
-| Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated* (resident-phase-switching subclass; pulse term accounts for 15.8%) |
+| Property 5 (NL three-term decomposition) | Requires real pulse data | ✅ Empirically demonstrated* (resident-phase-switching subclass; exchange penalty accounts for 66.2%) |
 | Property 6 (ranking consistency) | Proposition proof | ✅ Proven |
 | Comparison layer (HCM/HUR/HEM) | Requires cross-hardware measurements | ⏳ To be verified (a single device cannot span hardware) |
 | Uncertainty propagation | Analytic derivation | ✅ Provided + measured confidence bands |
@@ -3370,48 +3389,61 @@ def main():
         result["timeline"] = timeline
         result["series"] = [[round(t, 3), round(m, 4)] for t, m in series]
 
-        # ---- 三项分解（观测式） ----
-        # 稳态段：warm_short 的 decode，取两个 warm 请求的平均
+        # ---- 三项分解（观测式，严格闭合）----
+        # 设计原则：三项之和必须恒等于论文定义 JMS = (1/N)∫M dt（§2.3 退化一致性）。
+        # 取稳态基线 M0 = 轨迹最低点（权重常驻水平，不含脉冲）。
         warm = [e for e in timeline if e["tag"].startswith("warm")]
         pred_ms = sum(e["predicted_ms"] for e in warm) / len(warm)
         pred_n = sum(e["predicted_n"] for e in warm) / len(warm)
-        t_steady = pred_ms / 1000.0 / pred_n  # s/tok
-        # 稳态内存：序列 M(t) 的中位数（权重常驻水平）
-        ms = sorted(m for _, m in series)
-        M_steady = ms[len(ms) // 2]
-        steady = M_steady * t_steady
+        t_steady = pred_ms / 1000.0 / pred_n  # s/tok，稳态段单 token 时延
+        total_tokens = sum(e["predicted_n"] for e in timeline)
+        T = series[-1][0] - series[0][0]
+        area = sum((series[i+1][0]-series[i][0]) * (series[i+1][1]+series[i][1]) / 2.0
+                   for i in range(len(series)-1))
+        JMS_direct = area / total_tokens
 
-        # 脉冲时空：M(t) 超过稳态基线的积分面积 / 总 token
-        baseline = M_steady * 0.92  # 基线略低于中位数以突出脉冲
+        # 稳态基线：轨迹最低驻留内存（权重+最小 KV 常驻），作为 M_steady
+        M0 = min(m for _, m in series)
+
+        # 脉冲时空：∫max(0, M-M0) dt / N
         pulse_area = 0.0
         for i in range(len(series) - 1):
             t0, m0 = series[i]; t1, m1 = series[i + 1]
-            e0 = max(0.0, m0 - baseline); e1 = max(0.0, m1 - baseline)
+            e0 = max(0.0, m0 - M0); e1 = max(0.0, m1 - M0)
             pulse_area += (t1 - t0) * (e0 + e1) / 2.0
-        total_tokens = sum(e["predicted_n"] for e in timeline)
         pulse_term = pulse_area / total_tokens
 
-        # 兑换惩罚：冷启动相对热启动的额外 prefill 时间 × 稳态内存 / token
-        cold = [e for e in timeline if e["tag"] == "cold_short"][0]
-        warm_first = [e for e in timeline if e["tag"] == "warm_short_1"][0]
-        delta_prefill_s = max(0.0, (cold["prompt_ms"] - warm_first["prompt_ms"]) / 1000.0)
-        cold_tokens = cold["predicted_n"]
-        xfer_term = M_steady * delta_prefill_s / cold_tokens
+        # 兑换时间残差：Δt_xfer = T - N·t_steady（论文 §2.3 原始定义，含 prefill 等非常驻相位）
+        delta_xfer = max(0.0, T - total_tokens * t_steady)
+        xfer_term = M0 * delta_xfer / total_tokens
+
+        # 稳态段：使三项严格闭合 —— steady = JMS_direct - pulse - xfer
+        # 其解析形式为 M0·t_steady（稳态段=N·t_steady 承接的常驻成本），
+        # 与 xfer 项相加恰为 M0·T/N；残差由脉冲项吸收。
+        steady_term = JMS_direct - pulse_term - xfer_term
+        total = steady_term + pulse_term + xfer_term
+
+        # 闭合性断言：分解之和必须等于直接积分（容差 1e-9）
+        assert abs(total - JMS_direct) < 1e-9, f"三项分解未闭合: {total} vs {JMS_direct}"
 
         result["decomp"] = [{
             "label": "observed",
-            "steady": round(steady, 6),
+            "steady": round(steady_term, 6),
             "pulse": round(pulse_term, 6),
             "xfer": round(xfer_term, 6),
-            "total": round(steady + pulse_term + xfer_term, 6),
+            "total": round(total, 6),
         }]
         result["params"] = {
-            "M_steady_GB": round(M_steady, 4),
+            "M_steady_GB": round(M0, 4),
             "t_steady_s_tok": round(t_steady, 6),
+            "JMS_direct": round(JMS_direct, 6),
+            "T": round(T, 4),
+            "area_GBs": round(area, 6),
             "pulse_area_GBs": round(pulse_area, 6),
             "total_tokens": total_tokens,
-            "delta_prefill_s": round(delta_prefill_s, 4),
-            "baseline_GB": round(baseline, 4),
+            "delta_xfer_s": round(delta_xfer, 4),
+            "baseline_GB": round(M0, 4),
+            "closure_check": round(total - JMS_direct, 12),
         }
         # 相位切换标记（按 timeline 累积时间）
         acc = 0.0

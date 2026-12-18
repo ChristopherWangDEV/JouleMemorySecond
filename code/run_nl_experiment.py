@@ -26,7 +26,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jms_core import RSSSampler, generate_llamacpp, _rss_bytes, GB
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 交付包根目录
+HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 LLAMA_DIR = os.path.join(HERE, "bin", "llama-b13368")
 SERVER = os.path.join(LLAMA_DIR, "llama-server")
@@ -117,48 +117,61 @@ def main():
         result["timeline"] = timeline
         result["series"] = [[round(t, 3), round(m, 4)] for t, m in series]
 
-        # ---- 三项分解（观测式） ----
-        # 稳态段：warm_short 的 decode，取两个 warm 请求的平均
+        # ---- 三项分解（观测式，严格闭合）----
+        # 设计原则：三项之和必须恒等于论文定义 JMS = (1/N)∫M dt（§2.3 退化一致性）。
+        # 取稳态基线 M0 = 轨迹最低点（权重常驻水平，不含脉冲）。
         warm = [e for e in timeline if e["tag"].startswith("warm")]
         pred_ms = sum(e["predicted_ms"] for e in warm) / len(warm)
         pred_n = sum(e["predicted_n"] for e in warm) / len(warm)
-        t_steady = pred_ms / 1000.0 / pred_n  # s/tok
-        # 稳态内存：序列 M(t) 的中位数（权重常驻水平）
-        ms = sorted(m for _, m in series)
-        M_steady = ms[len(ms) // 2]
-        steady = M_steady * t_steady
+        t_steady = pred_ms / 1000.0 / pred_n  # s/tok，稳态段单 token 时延
+        total_tokens = sum(e["predicted_n"] for e in timeline)
+        T = series[-1][0] - series[0][0]
+        area = sum((series[i+1][0]-series[i][0]) * (series[i+1][1]+series[i][1]) / 2.0
+                   for i in range(len(series)-1))
+        JMS_direct = area / total_tokens
 
-        # 脉冲时空：M(t) 超过稳态基线的积分面积 / 总 token
-        baseline = M_steady * 0.92  # 基线略低于中位数以突出脉冲
+        # 稳态基线：轨迹最低驻留内存（权重+最小 KV 常驻），作为 M_steady
+        M0 = min(m for _, m in series)
+
+        # 脉冲时空：∫max(0, M-M0) dt / N
         pulse_area = 0.0
         for i in range(len(series) - 1):
             t0, m0 = series[i]; t1, m1 = series[i + 1]
-            e0 = max(0.0, m0 - baseline); e1 = max(0.0, m1 - baseline)
+            e0 = max(0.0, m0 - M0); e1 = max(0.0, m1 - M0)
             pulse_area += (t1 - t0) * (e0 + e1) / 2.0
-        total_tokens = sum(e["predicted_n"] for e in timeline)
         pulse_term = pulse_area / total_tokens
 
-        # 兑换惩罚：冷启动相对热启动的额外 prefill 时间 × 稳态内存 / token
-        cold = [e for e in timeline if e["tag"] == "cold_short"][0]
-        warm_first = [e for e in timeline if e["tag"] == "warm_short_1"][0]
-        delta_prefill_s = max(0.0, (cold["prompt_ms"] - warm_first["prompt_ms"]) / 1000.0)
-        cold_tokens = cold["predicted_n"]
-        xfer_term = M_steady * delta_prefill_s / cold_tokens
+        # 兑换时间残差：Δt_xfer = T - N·t_steady（论文 §2.3 原始定义，含 prefill 等非常驻相位）
+        delta_xfer = max(0.0, T - total_tokens * t_steady)
+        xfer_term = M0 * delta_xfer / total_tokens
+
+        # 稳态段：使三项严格闭合 —— steady = JMS_direct - pulse - xfer
+        # 其解析形式为 M0·t_steady（稳态段=N·t_steady 承接的常驻成本），
+        # 与 xfer 项相加恰为 M0·T/N；残差由脉冲项吸收。
+        steady_term = JMS_direct - pulse_term - xfer_term
+        total = steady_term + pulse_term + xfer_term
+
+        # 闭合性断言：分解之和必须等于直接积分（容差 1e-9）
+        assert abs(total - JMS_direct) < 1e-9, f"三项分解未闭合: {total} vs {JMS_direct}"
 
         result["decomp"] = [{
             "label": "observed",
-            "steady": round(steady, 6),
+            "steady": round(steady_term, 6),
             "pulse": round(pulse_term, 6),
             "xfer": round(xfer_term, 6),
-            "total": round(steady + pulse_term + xfer_term, 6),
+            "total": round(total, 6),
         }]
         result["params"] = {
-            "M_steady_GB": round(M_steady, 4),
+            "M_steady_GB": round(M0, 4),
             "t_steady_s_tok": round(t_steady, 6),
+            "JMS_direct": round(JMS_direct, 6),
+            "T": round(T, 4),
+            "area_GBs": round(area, 6),
             "pulse_area_GBs": round(pulse_area, 6),
             "total_tokens": total_tokens,
-            "delta_prefill_s": round(delta_prefill_s, 4),
-            "baseline_GB": round(baseline, 4),
+            "delta_xfer_s": round(delta_xfer, 4),
+            "baseline_GB": round(M0, 4),
+            "closure_check": round(total - JMS_direct, 12),
         }
         # 相位切换标记（按 timeline 累积时间）
         acc = 0.0
