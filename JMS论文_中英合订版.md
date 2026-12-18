@@ -40,6 +40,9 @@
 
 因此本文的评价标准不是"novelty 有多高"，而是：**是否比现有量法更少误判、更省事、结论更可复算**。
 
+**价值定位：主要在横向对比**。JMS 最有意义的使用场景是**横向对比**——在同一硬件、同一质量约束下，对不同实现方案、配置或工作点做相对比较（如 KV 精度、量化等级、并发策略之间选谁）。原因有三：其一，token 归一剥离了上下文长度带来的长度效应，使不同长度、不同生成量的方案落在同一把尺子上；其二，$\bar M$ 与 $\bar t$ 的双轴归因让"成本偏高是内存怪还是时延怪"可诊断，而不只是一个总分；其三，如 §7.5.1 所示，单点指标在横向对比中会给出相互冲突的排序，JMS 在给定偏好下提供一致的、可复算的判优。需要明确这个定位的边界：**JMS 是相对比较的尺子，不是绝对成本的预测器**——它回答"方案之间谁更省"，不回答"这一方案绝对要花多少成本"；**横向可比不等于跨硬件可比**——跨硬件/跨质量的比较须经 §5 的比较层（HCM/HUR/HEM）归一化；**横向对比仍依赖偏好**——按 §4.1，等权乘积只是众多标量化的一种，换偏好结论可能变，故本文同时保留不强行排序的诊断层。把价值界定在横向对比，既不夸大 JMS 为普适真理，也不否认它在工程选型中的实际用处：**在需要"选谁"的同配置横向决策里，它比单点指标更少误判、更可复算。**
+
+
 ### 1.3 阅读导引（全文结构）
 
 本文分四层，读者可按需要选读：
@@ -2124,6 +2127,9 @@ In long-chain inference scenarios, memory and latency are no longer two quantiti
 This paper does not claim to propose a new physical law or an entirely new measurement paradigm. The backbone of JMS—resource occupancy × time—already exists in mature form in precursors such as GB-seconds and EDP. The nature of this work is **to turn a vague engineering intuition into a ruler that measures accurately, measures consistently, and yields the same conclusions when others use it**: in the specific scenario of long-chain LLM inference, it provides a unified convention that can answer both "which one to choose" (ranking) and "where the problem lies" (attribution), and clarifies its validity conditions, error bounds, and relationship to other conventions.
 
 Therefore, the evaluation criterion of this paper is not "how high the novelty is," but rather: **whether it leads to fewer misjudgments, is more convenient, and yields more reproducible conclusions than existing measurement methods**.
+
+**Value proposition: primarily horizontal comparison**. The most meaningful use of JMS is **horizontal comparison**—relative ranking among alternative implementations, configurations, or operating points under the same hardware and quality constraints (e.g., choosing among KV precisions, quantization levels, or concurrency strategies). Three reasons: first, token normalization strips out the length effect, putting schemes of different lengths and generation sizes on the same ruler; second, the two-axis attribution of $\bar M$ and $\bar t$ diagnoses "is the cost high because of memory or latency" rather than giving only a total score; third, as §7.5.1 shows, single-point metrics give conflicting rankings in horizontal comparison, while JMS provides a consistent, reproducible ranking under a stated preference. The boundaries of this positioning must be clear: **JMS is a ruler for relative comparison, not a predictor of absolute cost**—it answers "which scheme is leaner," not "exactly what this scheme will cost"; **horizontal comparability is not cross-hardware comparability**—cross-hardware/cross-quality comparison requires the comparison layer (HCM/HUR/HEM, §5); **horizontal comparison still depends on a preference**—per §4.1 the equal-weight product is only one scalarization among many, and changing preferences may change conclusions, which is why the diagnostic layer that does not force a ranking is retained. Bounding the value to horizontal comparison neither overstates JMS as a universal truth nor denies its practical use in engineering selection: **in same-configuration horizontal decisions about "which one to choose," it misjudges less and reproduces more consistently than single-point metrics.**
+
 
 ### 1.3 Reading Guide (Overall Structure)
 
