@@ -112,7 +112,7 @@ JMS 与其任一因子均非单调等价。构造两方案 A、B：
 - A：$\bar M_A=40$ GB，$\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
 - B：$\bar M_B=25$ GB，$\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
 
-按显存峰值 A 劣于 B（40 > 25），按单 token 时延 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；JMS 给出唯一判优：B 的总账更差（1.20 > 1.00）。
+按平均驻留内存 $\bar M$ 判优 A 劣于 B（40 > 25），按单 token 时延 $\bar t$ 判优 A 优于 B（25 < 48）——两个单点指标给出**相反**结论；JMS 给出唯一判优：B 的总账更差（1.20 > 1.00）。此处两因子均取轨迹均值（非峰值）：**峰值只是单点、不参与 JMS 定义**，这正是性质 2 要说明的——任何单点（含峰值）都不能替代二维总账。
 
 **判优反转**：存在 $(\bar M,\bar t)$ 组合使单点指标排序与 JMS 排序相反。这是 JMS 不可替代性的核心证据——**任何单点指标都无法完整替代二维总账**。实证化设计见 §7.3。
 
@@ -323,8 +323,8 @@ $\mathrm{JMS}_{ref}$ 为常数，故 $\mathrm{HEM}$ 关于 $\mathrm{JMS}$ 严格
 对离散采样 $M(t_k)$，$k=0..K$，$t_k=k\Delta t$：
 
 - 梯形积分误差：$O(\Delta t^2\cdot \max|M''|)$
-- 当 $M(t)$ 分段线性（kv-cache 线性增长、脉冲阶跃）时梯形积分**精确**
-- 峰值采样偏差：脉冲宽度 $w<\Delta t$ 时漏采，需事件钩子补
+- 当 $M(t)$ **连续**分段线性（如 kv-cache 线性增长、无跳变）时梯形积分**精确**；**阶跃/脉冲含跳变时梯形法不精确**（跳变点二阶导无界，误差公式不适用），须靠事件钩子或加密采样捕捉
+- 峰值采样偏差：脉冲宽度 $w<\Delta t$ 时漏采，需事件钩子补。**本实测的 prefill 阶段持续约 0.8 s（远大于采样间隔 50 ms），属可分辨的连续过程而非数学理想阶跃**，故梯形积分适用；上述「不精确」是理想阶跃的数学边界，不是本实测的误差来源。
 
 ### 6.3 内存口径
 
@@ -2185,7 +2185,7 @@ JMS is not monotonically equivalent to any of its factors. Consider two schemes 
 - A: $\bar M_A=40$ GB, $\bar t_A=25$ ms/tok → $\mathrm{JMS}_A=1.00$ GB·s/tok
 - B: $\bar M_B=25$ GB, $\bar t_B=48$ ms/tok → $\mathrm{JMS}_B=1.20$ GB·s/tok
 
-By peak GPU memory, A is worse than B (40 > 25), while by latency per token, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a unique ranking: B has the worse ledger (1.20 > 1.00).
+By average resident memory $\bar M$, A is worse than B (40 > 25), while by per-token latency $\bar t$, A is better than B (25 < 48)—the two single-point metrics give **opposite** conclusions; JMS gives a unique ranking: B has the worse ledger (1.20 > 1.00). Both factors are trajectory means (not peaks): **the peak is a single point and does not enter the JMS definition**, which is exactly what Property 2 asserts—no single point (peak included) can replace the two-dimensional ledger.
 
 **Ranking reversal**: There exist $(\bar M,\bar t)$ combinations for which single-point metric rankings are opposite to the JMS ranking. This is the core evidence of JMS's irreplaceability—**no single-point metric can fully substitute for the two-dimensional ledger**. See §7.3 for the empirical design.
 
@@ -2396,8 +2396,8 @@ The two are **parallel** comparison methods, not a primary/secondary or optional
 For discrete samples $M(t_k)$, $k=0..K$, $t_k=k\Delta t$:
 
 - Trapezoidal integration error: $O(\Delta t^2\cdot \max|M''|)$
-- When $M(t)$ is piecewise linear (linear kv-cache growth, pulse steps), trapezoidal integration is **exact**
-- Peak sampling bias: pulses of width $w<\Delta t$ are missed and must be supplemented by event hooks
+- When $M(t)$ is **continuously** piecewise linear (e.g., linear kv-cache growth, no jumps), trapezoidal integration is **exact**; with **steps/pulses (discontinuities) the trapezoidal rule is not exact** (the second derivative is unbounded at a jump, so the error formula does not apply), requiring event hooks or denser sampling
+- Peak sampling bias: pulses of width $w<\Delta t$ are missed and must be supplemented by event hooks. **In our measurements the prefill phase lasts ~0.8 s (much larger than the 50 ms sampling interval), a resolvable continuous process rather than an ideal mathematical step**, so trapezoidal integration is applicable; the above inexactness is a mathematical boundary for ideal steps, not an error source of this measurement.
 
 ### 6.3 Memory Convention
 
