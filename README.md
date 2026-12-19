@@ -89,20 +89,26 @@ Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单
 
 **结论**：8 个脚本中 7 个**零第三方依赖**（纯标准库）；唯一外部库 `mlx_lm` 为 MIT，与 Apache 2.0 代码兼容、无传染性、无需付费。`mlx_lm` 是运行时可选依赖——不装它只影响独立引擎交叉验证那一个脚本，其余实验与绘图全部可离线运行。**无任何 GPL/传染性、无付费依赖。**
 
-## 上传到 GitHub（由作者自行执行）
+## GitHub 仓库与同步状态
 
-本包不含凭据，也未按作者要求代为推送。自行推送示例：
+本包已推送到公开仓库 **https://github.com/ChristopherWangDEV/JouleMemorySecond**（`main` 分支），本地与远端已同步。仓库采用 Python 3.9+ 标准库，无第三方运行时依赖（MLX 交叉验证脚本除外，见上表）。
+
+若你 fork 了本仓库并想推送自己的改动，常规流程为：
 
 ```bash
 cd JMS_Release
-git init
-git add .
-git commit -m "JMS paper: bilingual manuscript, figures and reproducible code"
-# 在 GitHub 网页新建空仓库后：
-git remote add origin https://github.com/ChristopherWangDev/<仓库名>.git
+git remote add origin https://github.com/<你的账号>/JouleMemorySecond.git
 git branch -M main
 git push -u origin main
 ```
+
+若使用 SSH deploy key，推送时指定私钥即可（示例）：
+
+```bash
+GIT_SSH_COMMAND="ssh -i /path/to/your_deploy_key -o IdentitiesOnly=yes" git push origin main
+```
+
+**注意**：仓库已存在且配置了 `origin`，无需 `git init`；凭据/私钥不随本包分发，请自行保管。
 
 模型权重与 llama.cpp 二进制体积较大，已由 `.gitignore` 排除，仓库只含文本/代码/图/数据，体积很小。
 
