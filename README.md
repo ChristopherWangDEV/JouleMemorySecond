@@ -150,6 +150,8 @@ GIT_SSH_COMMAND="ssh -i /path/to/your_deploy_key -o IdentitiesOnly=yes" git push
 
 ---
 
+---
+
 # 附：论文全文（中英合订）
 
 > 以下为本项目论文全文，中文版在前、英文润色版在后。为便于 GitHub 直接阅读，全文内嵌于本 README；同一内容另见 `JMS论文_中英合订版.md`。图表位于 `figures/`。
@@ -159,6 +161,8 @@ GIT_SSH_COMMAND="ssh -i /path/to/your_deploy_key -o IdentitiesOnly=yes" git push
 # 焦耳内存秒（Joule-Memory-Second, JMS）：面向长链路 LLM 推理的成本度量、诊断与分层评价框架
 
 **作者：ChristopherWangDev**
+
+> **致谢**：感谢一位网友在技术复核中对量纲一致性、多目标偏序与并发边界等问题提出的有益指正，使本文的表述更严谨。
 
 > **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
 
@@ -2563,6 +2567,8 @@ if __name__ == "__main__":
 # Joule-Memory-Second (JMS): A Cost Measurement, Diagnosis, and Hierarchical Evaluation Framework for Long-Chain LLM Inference
 
 **Author: ChristopherWangDev**
+
+> **Acknowledgment**: The author thanks an online reviewer for constructive remarks on dimensional consistency, the multi-objective partial order, and concurrency boundaries, which improved the rigor of this manuscript.
 
 > **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
 
