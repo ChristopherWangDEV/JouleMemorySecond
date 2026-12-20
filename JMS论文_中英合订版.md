@@ -2,6 +2,8 @@
 
 **作者：ChristopherWangDev**
 
+> **致谢**：感谢一位网友在技术复核中对量纲一致性、多目标偏序与并发边界等问题提出的有益指正，使本文的表述更严谨。
+
 > **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
 
 > **版本说明（v3.2 应用与边界版）**：本版在 v3.1 基础上做四类增补——①补两条边界结果：固定池下 JMS 与吞吐同序（$\mathrm{JMS}=P/R$，§3 性质 2 边界情形）与合批算例（性质 7，JMS 与槽位轮次类口径可区分）；②新增 §4.4 两条可操作阈值（工具等待缓存释放 $\Delta A=mw-A_{restore}$、容量筛查 $R\,J_{KV}\le C$）与 §7.8 三步应用实验设计；③全文内存单位统一为 GiB（1 GiB = 1024³ B，与代码口径一致），并订正四处表述（$\pm$ 为 2×SE、时延惩罚非单调、JMS 为逐次比值均值、含协议等待的 66.2% 口径给出裁剪值 49.6%）；④修正 §3.4 死引用与历史说明旧编号，附录补收 `run_experiment.py`。
@@ -2405,6 +2407,8 @@ if __name__ == "__main__":
 # Joule-Memory-Second (JMS): A Cost Measurement, Diagnosis, and Hierarchical Evaluation Framework for Long-Chain LLM Inference
 
 **Author: ChristopherWangDev**
+
+> **Acknowledgment**: The author thanks an online reviewer for constructive remarks on dimensional consistency, the multi-objective partial order, and concurrency boundaries, which improved the rigor of this manuscript.
 
 > **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
 

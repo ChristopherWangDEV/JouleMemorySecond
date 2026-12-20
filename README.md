@@ -89,64 +89,7 @@ Apple M5 MacBook Air / 10 核 / 16 GB 统一内存。实测：判优反转（单
 
 **结论**：8 个脚本中 7 个**零第三方依赖**（纯标准库）；唯一外部库 `mlx_lm` 为 MIT，与 Apache 2.0 代码兼容、无传染性、无需付费。`mlx_lm` 是运行时可选依赖——不装它只影响独立引擎交叉验证那一个脚本，其余实验与绘图全部可离线运行。**无任何 GPL/传染性、无付费依赖。**
 
-## GitHub 仓库与同步状态
-
-本包已推送到公开仓库 **https://github.com/ChristopherWangDEV/JouleMemorySecond**（`main` 分支），本地与远端已同步。仓库采用 Python 3.9+ 标准库，无第三方运行时依赖（MLX 交叉验证脚本除外，见上表）。
-
-若你 fork 了本仓库并想推送自己的改动，常规流程为：
-
-```bash
-cd JMS_Release
-git remote add origin https://github.com/<你的账号>/JouleMemorySecond.git
-git branch -M main
-git push -u origin main
-```
-
-若使用 SSH deploy key，推送时指定私钥即可（示例）：
-
-```bash
-GIT_SSH_COMMAND="ssh -i /path/to/your_deploy_key -o IdentitiesOnly=yes" git push origin main
-```
-
-**注意**：仓库已存在且配置了 `origin`，无需 `git init`；凭据/私钥不随本包分发，请自行保管。
-
 模型权重与 llama.cpp 二进制体积较大，已由 `.gitignore` 排除，仓库只含文本/代码/图/数据，体积很小。
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
 
 ---
 
@@ -159,6 +102,8 @@ GIT_SSH_COMMAND="ssh -i /path/to/your_deploy_key -o IdentitiesOnly=yes" git push
 # 焦耳内存秒（Joule-Memory-Second, JMS）：面向长链路 LLM 推理的成本度量、诊断与分层评价框架
 
 **作者：ChristopherWangDev**
+
+> **致谢**：感谢一位网友在技术复核中对量纲一致性、多目标偏序与并发边界等问题提出的有益指正，使本文的表述更严谨。
 
 > **许可声明**：本论文正文与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可（署名即可，允许商用与演绎，无传染性）；配套程序代码采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可（允许闭源商用，含专利授权，无传染性）。二者均满足"免费闭源商用、不因代码付费"的约束。详见交付包内 `LICENSE-CC-BY-4.0.txt`、`LICENSE-APACHE-2.0.txt` 与 `NOTICE`。
 
@@ -2563,6 +2508,8 @@ if __name__ == "__main__":
 # Joule-Memory-Second (JMS): A Cost Measurement, Diagnosis, and Hierarchical Evaluation Framework for Long-Chain LLM Inference
 
 **Author: ChristopherWangDev**
+
+> **Acknowledgment**: The author thanks an online reviewer for constructive remarks on dimensional consistency, the multi-objective partial order, and concurrency boundaries, which improved the rigor of this manuscript.
 
 > **Licensing**: the paper text and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution required; commercial use and derivatives allowed; no copyleft); the accompanying source code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (closed-source commercial use allowed, express patent grant, no copyleft). Both satisfy the "free closed-source commercial use, no code-licensing payment" constraint. See `LICENSE-CC-BY-4.0.txt`, `LICENSE-APACHE-2.0.txt`, and `NOTICE` in the package.
 
